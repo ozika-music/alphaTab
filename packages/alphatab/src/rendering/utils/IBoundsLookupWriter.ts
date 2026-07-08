@@ -76,6 +76,11 @@ export interface IBoundsLookupWriter {
      */
     addNote(note: Note, x: number, y: number, w: number, h: number): void;
 
+    /**
+     * Sets the content-independent staff line box (first and last line y) of the current bar.
+     */
+    setBarStaffLines(firstLineY: number, lastLineY: number): void;
+
     endBar(): void;
 
     endStaffSystem(): void;

@@ -23,6 +23,7 @@ import { BeamingHelper, type BeamingHelperDrawInfo } from '@coderline/alphatab/r
 import type { HeaderKey } from '@coderline/alphatab/rendering/staves/HeaderProfile';
 import { StaffDisplayResolver } from '@coderline/alphatab/rendering/staves/StaffDisplayResolver';
 import { ElementStyleHelper } from '@coderline/alphatab/rendering/utils/ElementStyleHelper';
+import type { IBoundsLookupWriter } from '@coderline/alphatab/rendering/utils/IBoundsLookupWriter';
 import { ScrambledPath } from '@coderline/alphatab/rendering/utils/ScrambledPath';
 
 /**
@@ -133,6 +134,18 @@ export abstract class LineBarRenderer extends BarRendererBase {
 
     public override get staffTopClearance(): number {
         return Math.max(0, -this.getLineY(0));
+    }
+
+    protected override buildBarBoundingsLookup(writer: IBoundsLookupWriter, _x: number, y: number): void {
+        // record the content-independent staff line box for position→pitch
+        // mapping (the visual bounds grow with the rendered content).
+        if (this.drawnLineCount > 1) {
+            const scale = this.settings.display.scale;
+            writer.setBarStaffLines(
+                (y + this.getLineY(0)) * scale,
+                (y + this.getLineY(this.drawnLineCount - 1)) * scale
+            );
+        }
     }
 
     protected abstract get flagsSubElement(): BeatSubElement;

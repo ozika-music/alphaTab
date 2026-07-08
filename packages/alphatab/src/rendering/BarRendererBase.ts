@@ -1158,8 +1158,17 @@ export class BarRendererBase {
         const x = cx + this.x;
         const y = cy + this.y;
         writer.addBar(this.bar, x * scale, y * scale, this.width * scale, this.height * scale);
+        this.buildBarBoundingsLookup(writer, x, y);
         this.voiceContainer.buildBoundingsLookup(writer, x, y);
         writer.endBar();
+    }
+
+    /**
+     * Writes additional (unscaled x/y given) information about the current bar into the lookup,
+     * called right after the bar was added.
+     */
+    protected buildBarBoundingsLookup(_writer: IBoundsLookupWriter, _x: number, _y: number): void {
+        // nothing by default
     }
 
     protected addPostBeatGlyph(g: Glyph): void {

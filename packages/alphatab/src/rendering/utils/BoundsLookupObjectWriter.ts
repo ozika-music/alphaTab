@@ -118,6 +118,12 @@ export class BoundsLookupObjectWriter implements IBoundsLookupWriter {
         this._beat!.addNote(noteBounds);
     }
 
+    public setBarStaffLines(firstLineY: number, lastLineY: number): void {
+        const bar = this._bar!;
+        bar.firstLineY = firstLineY;
+        bar.lastLineY = lastLineY;
+    }
+
     public endBar(): void {
         this._bar!.sortBeats();
         this._bar = null;

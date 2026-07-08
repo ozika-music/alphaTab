@@ -220,6 +220,10 @@ export class BoundsLookupWireWriter implements IBoundsLookupWriter {
         this._barsLength = i;
     }
 
+    public setBarStaffLines(_firstLineY: number, _lastLineY: number): void {
+        // not part of the wire format: bounds decoded from a worker keep firstLineY/lastLineY at -1
+    }
+
     public endBar(): void {
         const b = this._bar;
         const end = this._barsLength;
