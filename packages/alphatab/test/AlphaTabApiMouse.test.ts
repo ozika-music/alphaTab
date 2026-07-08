@@ -17,6 +17,7 @@ class TestMouseEventArgs implements IMouseEventArgs {
     private readonly _y: number;
 
     public readonly isLeftMouseButton: boolean = true;
+    public readonly shiftKey: boolean = false;
 
     public constructor(x: number, y: number) {
         this._x = x;
