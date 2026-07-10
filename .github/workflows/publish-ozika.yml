@@ -3,13 +3,24 @@ name: Publish (ozika-music)
 # Publishes packages/alphatab to the ozika-music GitHub Packages registry.
 # Manual trigger only: ozika-main tracks upstream and receives commits
 # continuously, so a push trigger would republish (and fail on duplicate
-# versions) on every upstream merge. Bump the version via the input when a
-# new release is needed — GitHub Packages rejects re-publishing a version.
+# versions) on every upstream merge.
+#
+# Versioning: follows the upstream base (X.Y.Z from package.json) with an
+# `-ozika.<run_number>` prerelease suffix. run_number is monotonic, so every
+# run gets a fresh, ordered version and never collides — GitHub Packages
+# rejects re-publishing an existing version. Leave `version` blank to auto-
+# compute; fill it only to force an exact version.
+#
+# The package keeps its upstream name (@coderline/alphatab) on disk so the
+# monorepo workspace links (lsp/monaco/playground/vite/webpack all depend on
+# @coderline/alphatab) resolve locally during install and build. The rename
+# to @ozika-music/alphatab is applied only to the published metadata, after
+# the build — mirroring how prepack rewrites the module `type`.
 on:
   workflow_dispatch:
     inputs:
       version:
-        description: "Version to publish (blank = use packages/alphatab/package.json as-is)"
+        description: "Exact version to publish (blank = <upstream base>-ozika.<run_number>)"
         required: false
         type: string
 
@@ -36,15 +47,25 @@ jobs:
           node-version: "lts/*"
           cache: "npm"
 
-      - name: Set version
-        if: ${{ inputs.version != '' }}
-        run: npm version "${{ inputs.version }}" --no-git-tag-version --workspace packages/alphatab
-
       - run: npm ci
 
       # build-web = alphatab (esm+umd) + webpack + vite; prepack copies the
-      # webpack/vite bundler dist into packages/alphatab/dist.
+      # webpack/vite bundler dist into packages/alphatab/dist. Runs with the
+      # upstream @coderline name so workspace imports resolve locally.
       - run: npm run build-web
+
+      # Rewrite name + version on the published package only (ephemeral, not
+      # committed). The @ozika-music scope routes to GitHub Packages via .npmrc.
+      - name: Apply ozika publish metadata
+        run: |
+          if [ -n "${{ inputs.version }}" ]; then
+            VERSION="${{ inputs.version }}"
+          else
+            BASE=$(node -p "require('./packages/alphatab/package.json').version.match(/[0-9]+\.[0-9]+\.[0-9]+/)[0]")
+            VERSION="${BASE}-ozika.${{ github.run_number }}"
+          fi
+          echo "Publishing @ozika-music/alphatab@${VERSION}"
+          VERSION="$VERSION" node -e "const fs=require('fs');const f='packages/alphatab/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.name='@ozika-music/alphatab';p.version=process.env.VERSION;fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
 
       - name: Publish to GitHub Packages
         run: npm publish --workspace packages/alphatab
