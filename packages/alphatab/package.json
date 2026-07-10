@@ -21,7 +21,8 @@
         "url": "git+https://github.com/ozika-music/alphaTab.git"
     },
     "publishConfig": {
-        "registry": "https://npm.pkg.github.com"
+        "registry": "https://npm.pkg.github.com",
+        "access": "public"
     },
     "type": "module",
     "main": "dist/alphaTab.js",
