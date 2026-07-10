@@ -68,12 +68,16 @@ jobs:
       # upstream @coderline name so workspace imports resolve locally.
       - run: npm run build-web
 
-      # Rename to @ozika-music AFTER the build (metadata only, not committed).
-      # The @ozika-music scope routes to GitHub Packages via .npmrc.
-      - name: Set publish name
-        run: node -e "const fs=require('fs');const f='packages/alphatab/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.name='@ozika-music/alphatab';fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
+      # Rename to @ozika-music AFTER the build (metadata only, not committed),
+      # and pin publishConfig.registry to GitHub Packages so publish can never
+      # target the public npm registry.
+      - name: Set publish name + registry
+        run: node -e "const fs=require('fs');const f='packages/alphatab/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.name='@ozika-music/alphatab';p.publishConfig={registry:'https://npm.pkg.github.com'};fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
 
+      # --tag latest is required: npm refuses to publish a prerelease (-ozika.N)
+      # to the latest dist-tag implicitly. Since every build is an ozika
+      # prerelease, latest = the current build, so `npm i` resolves it directly.
       - name: Publish to GitHub Packages
-        run: npm publish --workspace packages/alphatab
+        run: npm publish --workspace packages/alphatab --tag latest
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
