@@ -1,0 +1,52 @@
+name: Publish (ozika-music)
+
+# Publishes packages/alphatab to the ozika-music GitHub Packages registry.
+# Manual trigger only: ozika-main tracks upstream and receives commits
+# continuously, so a push trigger would republish (and fail on duplicate
+# versions) on every upstream merge. Bump the version via the input when a
+# new release is needed — GitHub Packages rejects re-publishing a version.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (blank = use packages/alphatab/package.json as-is)"
+        required: false
+        type: string
+
+concurrency:
+  group: publish-ozika
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # No registry-url here: the committed .npmrc already maps the
+      # @ozika-music scope to npm.pkg.github.com and reads NODE_AUTH_TOKEN.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "lts/*"
+          cache: "npm"
+
+      - name: Set version
+        if: ${{ inputs.version != '' }}
+        run: npm version "${{ inputs.version }}" --no-git-tag-version --workspace packages/alphatab
+
+      - run: npm ci
+
+      # build-web = alphatab (esm+umd) + webpack + vite; prepack copies the
+      # webpack/vite bundler dist into packages/alphatab/dist.
+      - run: npm run build-web
+
+      - name: Publish to GitHub Packages
+        run: npm publish --workspace packages/alphatab
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
