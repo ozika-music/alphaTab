@@ -1,0 +1,46 @@
+name: Test (ozika-main)
+
+# CI for the fork: the upstream build.yml/release.yml are disabled, so this
+# runs the alphatab unit + visual test suite on ozika-main and PRs. The
+# reference images are generated on ubuntu-latest, so visual tests that fail
+# locally (font/antialiasing differences) are expected to pass here.
+on:
+  push:
+    branches: [ozika-main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: test-ozika-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Unit + visual tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "lts/*"
+          cache: "npm"
+
+      - run: npm ci
+      # src/generated is not committed; tests compile against it.
+      - run: npm run generate-typescript
+
+      - run: npm test
+        id: test
+
+      # Surface visual diffs when a rendering test fails.
+      - uses: actions/upload-artifact@v4
+        if: ${{ failure() && steps.test.conclusion == 'failure' }}
+        with:
+          name: test-results
+          path: |
+            packages/alphatab/test-data/**/*.new.png
+            packages/alphatab/test-data/**/*.diff.png
+          if-no-files-found: ignore
