@@ -1,6 +1,7 @@
 name: Publish (ozika-music)
 
-# Publishes packages/alphatab to the ozika-music GitHub Packages registry.
+# Publishes packages/alphatab and packages/vite to the ozika-music GitHub
+# Packages registry (@ozika-music/alphatab + @ozika-music/alphatab-vite).
 # Manual trigger only: ozika-main tracks upstream and receives commits
 # continuously, so a push trigger would republish (and fail on duplicate
 # versions) on every upstream merge.
@@ -60,8 +61,8 @@ jobs:
             BASE=$(node -p "require('./packages/alphatab/package.json').version.match(/[0-9]+\.[0-9]+\.[0-9]+/)[0]")
             VERSION="${BASE}-ozika.${{ github.run_number }}"
           fi
-          echo "Publishing @ozika-music/alphatab@${VERSION}"
-          VERSION="$VERSION" node -e "const fs=require('fs');const f='packages/alphatab/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.version=process.env.VERSION;fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
+          echo "Publishing @ozika-music/alphatab@${VERSION} + @ozika-music/alphatab-vite@${VERSION}"
+          VERSION="$VERSION" node -e "const fs=require('fs');for(const f of ['packages/alphatab/package.json','packages/vite/package.json']){const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.version=process.env.VERSION;fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')}"
 
       # build-web = alphatab (esm+umd) + webpack + vite; prepack copies the
       # webpack/vite bundler dist into packages/alphatab/dist. Runs with the
@@ -70,14 +71,19 @@ jobs:
 
       # Rename to @ozika-music AFTER the build (metadata only, not committed),
       # and pin publishConfig.registry to GitHub Packages so publish can never
-      # target the public npm registry.
+      # target the public npm registry. The vite plugin also gets its vite
+      # peerDependency widened to ^7: upstream requires ^8 but the ozika
+      # editor consumes it from Vite 7 (publish-time metadata only, like the
+      # rename — re-check when upstream bumps to Vite 9).
       - name: Set publish name + registry
-        run: node -e "const fs=require('fs');const f='packages/alphatab/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.name='@ozika-music/alphatab';p.publishConfig={registry:'https://npm.pkg.github.com'};fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
+        run: |
+          node -e "const fs=require('fs');const f='packages/alphatab/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.name='@ozika-music/alphatab';p.publishConfig={registry:'https://npm.pkg.github.com'};fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
+          node -e "const fs=require('fs');const f='packages/vite/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.name='@ozika-music/alphatab-vite';p.publishConfig={registry:'https://npm.pkg.github.com'};p.peerDependencies.vite='^7.3.1 || ^8.0.0';fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
 
       # --tag latest is required: npm refuses to publish a prerelease (-ozika.N)
       # to the latest dist-tag implicitly. Since every build is an ozika
       # prerelease, latest = the current build, so `npm i` resolves it directly.
       - name: Publish to GitHub Packages
-        run: npm publish --workspace packages/alphatab --tag latest
+        run: npm publish --workspace packages/alphatab --workspace packages/vite --tag latest
         env:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
