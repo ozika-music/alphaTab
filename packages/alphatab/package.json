@@ -1,5 +1,5 @@
 {
-    "name": "@coderline/alphatab",
+    "name": "@ozika-music/alphatab",
     "version": "1.9.0",
     "description": "alphaTab is a music notation and guitar tablature rendering library",
     "keywords": [
@@ -18,7 +18,10 @@
     "license": "MPL-2.0",
     "repository": {
         "type": "git",
-        "url": "git+https://github.com/coderline/alphaTab.git"
+        "url": "git+https://github.com/ozika-music/alphaTab.git"
+    },
+    "publishConfig": {
+        "registry": "https://npm.pkg.github.com"
     },
     "type": "module",
     "main": "dist/alphaTab.js",
