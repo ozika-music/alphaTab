@@ -49,14 +49,10 @@ jobs:
 
       - run: npm ci
 
-      # build-web = alphatab (esm+umd) + webpack + vite; prepack copies the
-      # webpack/vite bundler dist into packages/alphatab/dist. Runs with the
-      # upstream @coderline name so workspace imports resolve locally.
-      - run: npm run build-web
-
-      # Rewrite name + version on the published package only (ephemeral, not
-      # committed). The @ozika-music scope routes to GitHub Packages via .npmrc.
-      - name: Apply ozika publish metadata
+      # Bump the version BEFORE the build (name stays @coderline so workspace
+      # imports still resolve): generate-typescript bakes it into VersionInfo,
+      # so consumers see the -ozika.N version at runtime too, not just in npm.
+      - name: Set version (upstream base + ozika suffix)
         run: |
           if [ -n "${{ inputs.version }}" ]; then
             VERSION="${{ inputs.version }}"
@@ -65,7 +61,17 @@ jobs:
             VERSION="${BASE}-ozika.${{ github.run_number }}"
           fi
           echo "Publishing @ozika-music/alphatab@${VERSION}"
-          VERSION="$VERSION" node -e "const fs=require('fs');const f='packages/alphatab/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.name='@ozika-music/alphatab';p.version=process.env.VERSION;fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
+          VERSION="$VERSION" node -e "const fs=require('fs');const f='packages/alphatab/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.version=process.env.VERSION;fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
+
+      # build-web = alphatab (esm+umd) + webpack + vite; prepack copies the
+      # webpack/vite bundler dist into packages/alphatab/dist. Runs with the
+      # upstream @coderline name so workspace imports resolve locally.
+      - run: npm run build-web
+
+      # Rename to @ozika-music AFTER the build (metadata only, not committed).
+      # The @ozika-music scope routes to GitHub Packages via .npmrc.
+      - name: Set publish name
+        run: node -e "const fs=require('fs');const f='packages/alphatab/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.name='@ozika-music/alphatab';fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
 
       - name: Publish to GitHub Packages
         run: npm publish --workspace packages/alphatab
