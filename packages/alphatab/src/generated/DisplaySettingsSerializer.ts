@@ -31,6 +31,7 @@ export class DisplaySettingsSerializer {
         o.set("barsperrow", obj.barsPerRow);
         o.set("startbar", obj.startBar);
         o.set("barcount", obj.barCount);
+        o.set("firstbarnumber", obj.firstBarNumber);
         o.set("barcountperpartial", obj.barCountPerPartial);
         o.set("justifylastsystem", obj.justifyLastSystem);
         o.set("resources", RenderingResourcesSerializer.toJson(obj.resources));
@@ -78,6 +79,9 @@ export class DisplaySettingsSerializer {
                 return true;
             case "barcount":
                 obj.barCount = v! as number;
+                return true;
+            case "firstbarnumber":
+                obj.firstBarNumber = v! as number;
                 return true;
             case "barcountperpartial":
                 obj.barCountPerPartial = v! as number;

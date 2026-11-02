@@ -94,6 +94,18 @@ export interface DisplaySettingsJson {
      */
     barCount?: number;
     /**
+     * The number displayed for the first bar of the song.
+     * @since 1.9.0
+     * @category Display
+     * @defaultValue `1`
+     * @remarks
+     * This setting controls the numbering of the bars shown in the music sheet: the bar at index `i` (0-based)
+     * is displayed with the number `firstBarNumber + i`. Set it to `0` for songs starting with an anacrusis (pickup bar),
+     * so that the pickup bar is numbered 0 and the first full bar is numbered 1.
+     * This setting only affects the displayed bar numbers, not `startBar` which stays 1-based.
+     */
+    firstBarNumber?: number;
+    /**
      * The number of bars that should be placed within one partial render.
      * @since 0.9.6
      * @category Display
