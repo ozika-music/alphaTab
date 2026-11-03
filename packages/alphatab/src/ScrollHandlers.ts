@@ -360,9 +360,9 @@ export class HorizontalSmoothScrollHandler<TSettings> implements IScrollHandler 
         const settings = this._api.settings;
 
         const scroll = ui.getScrollContainer();
-        const barStartX: number = currentBeatBounds.onNotesX + settings.player.scrollOffsetY;
+        const barStartX: number = currentBeatBounds.onNotesX + settings.player.scrollOffsetX;
 
-        ui.scrollToY(scroll, barStartX, 0);
+        ui.scrollToX(scroll, barStartX, 0);
         this._lastScroll = -1;
     }
 
