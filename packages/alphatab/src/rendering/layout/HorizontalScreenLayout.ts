@@ -113,7 +113,10 @@ export class HorizontalScreenLayout extends ScoreLayout {
         this._finalizeStaffSystem();
 
         this.height = Math.floor(this._system.y + this._system.height);
-        this.width = this._system.x + this._system.width + this.pagePadding![2];
+        // like the height (scaled at the end) the layout width is reported in scaled pixels,
+        // the partials get their own args scaled in registerPartial
+        const unscaledWidth = this._system.x + this._system.width + this.pagePadding![2];
+        this.width = unscaledWidth * this.renderer.settings.display.scale;
         currentBarIndex = 0;
 
         let x = 0;
@@ -124,7 +127,7 @@ export class HorizontalScreenLayout extends ScoreLayout {
             e.reuseViewport = renderHints?.reuseViewport ?? false;
             e.x = x;
             e.y = 0;
-            e.totalWidth = this.width;
+            e.totalWidth = unscaledWidth;
             e.totalHeight = this.height;
             e.width = partial.width;
             e.height = this.height;
