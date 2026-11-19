@@ -19,9 +19,14 @@ export const barNumberEffectInfo: EffectInfo = {
     shouldCreateGlyph: (renderer: BarRendererBase, beat: Beat): boolean => {
         return beat.voice.index === 0 && beat.index === 0 && (renderer as LineBarRenderer).hasBarNumber;
     },
-    createNewGlyph: (_renderer: BarRendererBase, beat: Beat): EffectGlyph => {
+    createNewGlyph: (renderer: BarRendererBase, beat: Beat): EffectGlyph => {
         const masterBar = beat.voice.bar.masterBar;
-        return new BarNumberGlyph(0, 0, masterBar.barNumberText);
+        const firstBarNumber = renderer.settings.display.firstBarNumber;
+        const text =
+            Number.isNaN(firstBarNumber) || masterBar.customBarNumberText !== undefined
+                ? masterBar.barNumberText
+                : (masterBar.index + firstBarNumber).toString();
+        return new BarNumberGlyph(0, 0, text);
     },
     canExpand: (_from: Beat, _to: Beat): boolean => false,
     placementCategory: EffectBandPlacementCategory.NoteAttached,

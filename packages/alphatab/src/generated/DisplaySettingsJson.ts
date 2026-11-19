@@ -126,6 +126,22 @@ export interface DisplaySettingsJson {
      */
     barCount?: number;
     /**
+     * The number displayed for the first bar of the song.
+     * @since 1.9.0
+     * @category Display
+     * @defaultValue `NaN`
+     * @remarks
+     * By default (`NaN`) the bars are numbered as defined by the score: pick-up bars (`MasterBar.isAnacrusis`)
+     * have no number and `MasterBar.customBarNumber` restarts the counting.
+     *
+     * When set, the bars are numbered by their position instead: the bar at index `i` (0-based) is displayed with
+     * the number `firstBarNumber + i`. Set it to `0` for songs starting with an anacrusis (pickup bar), so that the
+     * pickup bar is numbered 0 and the first full bar is numbered 1. A `MasterBar.customBarNumberText` is
+     * still displayed as is.
+     * This setting only affects the displayed bar numbers, not `startBar` which stays 1-based.
+     */
+    firstBarNumber?: number;
+    /**
      * The number of bars that should be placed within one partial render.
      * @since 0.9.6
      * @category Display

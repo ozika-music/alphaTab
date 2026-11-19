@@ -283,6 +283,7 @@ export class SerializerFill {
         obj.barsPerRow = 7.25;
         obj.startBar = 7.25;
         obj.barCount = 7.25;
+        obj.firstBarNumber = 7.25;
         obj.barCountPerPartial = 7.25;
         obj.lastSystemFillThreshold = 7.25;
         {
