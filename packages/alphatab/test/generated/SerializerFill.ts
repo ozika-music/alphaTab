@@ -14,6 +14,8 @@ import { DisplaySettings } from "@coderline/alphatab/DisplaySettings";
 import { DisplaySettingsSerializer } from "@coderline/alphatab/generated/DisplaySettingsSerializer";
 import { LayoutMode } from "@coderline/alphatab/LayoutMode";
 import { RenderingResources } from "@coderline/alphatab/RenderingResources";
+import { EditorSettings } from "@coderline/alphatab/EditorSettings";
+import { EditorSettingsSerializer } from "@coderline/alphatab/generated/EditorSettingsSerializer";
 import { EngravingStemInfo } from "@coderline/alphatab/EngravingSettings";
 import { EngravingStemInfoSerializer } from "@coderline/alphatab/generated/EngravingStemInfoSerializer";
 import { EngravingSettings } from "@coderline/alphatab/EngravingSettings";
@@ -194,6 +196,7 @@ export class SerializerFill {
     public static readonly cases: SerializerFillCase[] = [
         { name: 'CoreSettings', write: (o: unknown, w: IObjectWriter) => CoreSettingsSerializer.write(o as CoreSettings, w), read: (o: unknown, r: IObjectReader) => CoreSettingsSerializer.read(o as CoreSettings, r), fromJson: (o: unknown, r: IObjectReader) => CoreSettingsSerializer.readFlexible(o as CoreSettings, r), create: () => new CoreSettings() as unknown, fill: (o: unknown) => SerializerFill.fillCoreSettings(o as CoreSettings) },
         { name: 'DisplaySettings', write: (o: unknown, w: IObjectWriter) => DisplaySettingsSerializer.write(o as DisplaySettings, w), read: (o: unknown, r: IObjectReader) => DisplaySettingsSerializer.read(o as DisplaySettings, r), fromJson: (o: unknown, r: IObjectReader) => DisplaySettingsSerializer.readFlexible(o as DisplaySettings, r), create: () => new DisplaySettings() as unknown, fill: (o: unknown) => SerializerFill.fillDisplaySettings(o as DisplaySettings) },
+        { name: 'EditorSettings', write: (o: unknown, w: IObjectWriter) => EditorSettingsSerializer.write(o as EditorSettings, w), read: (o: unknown, r: IObjectReader) => EditorSettingsSerializer.read(o as EditorSettings, r), fromJson: (o: unknown, r: IObjectReader) => EditorSettingsSerializer.readFlexible(o as EditorSettings, r), create: () => new EditorSettings() as unknown, fill: (o: unknown) => SerializerFill.fillEditorSettings(o as EditorSettings) },
         { name: 'EngravingStemInfo', write: (o: unknown, w: IObjectWriter) => EngravingStemInfoSerializer.write(o as EngravingStemInfo, w), read: (o: unknown, r: IObjectReader) => EngravingStemInfoSerializer.read(o as EngravingStemInfo, r), fromJson: (o: unknown, r: IObjectReader) => EngravingStemInfoSerializer.readFlexible(o as EngravingStemInfo, r), create: () => new EngravingStemInfo() as unknown, fill: (o: unknown) => SerializerFill.fillEngravingStemInfo(o as EngravingStemInfo) },
         { name: 'EngravingSettings', write: (o: unknown, w: IObjectWriter) => EngravingSettingsSerializer.write(o as EngravingSettings, w), read: (o: unknown, r: IObjectReader) => EngravingSettingsSerializer.read(o as EngravingSettings, r), fromJson: (o: unknown, r: IObjectReader) => EngravingSettingsSerializer.readFlexible(o as EngravingSettings, r), create: () => new EngravingSettings() as unknown, fill: (o: unknown) => SerializerFill.fillEngravingSettings(o as EngravingSettings) },
         { name: 'ExporterSettings', write: (o: unknown, w: IObjectWriter) => ExporterSettingsSerializer.write(o as ExporterSettings, w), read: (o: unknown, r: IObjectReader) => ExporterSettingsSerializer.read(o as ExporterSettings, r), fromJson: (o: unknown, r: IObjectReader) => ExporterSettingsSerializer.readFlexible(o as ExporterSettings, r), create: () => new ExporterSettings() as unknown, fill: (o: unknown) => SerializerFill.fillExporterSettings(o as ExporterSettings) },
@@ -307,6 +310,16 @@ export class SerializerFill {
         obj.effectBandPaddingBottom = 7.25;
         obj.trackStaffPaddingBetween = 7.25;
         obj.lyricLinesPaddingBetween = 7.25;
+    }
+    public static fillEditorSettings(obj: EditorSettings, depth: number = 0): void {
+        if (depth > 8) {
+            return;
+        }
+        obj.enabled = !obj.enabled;
+        obj.audioFeedback = !obj.audioFeedback;
+        obj.maxUndoSteps = 7.25;
+        obj.fretInputWindow = 7.25;
+        obj.maxFret = 7.25;
     }
     public static fillEngravingStemInfo(obj: EngravingStemInfo, depth: number = 0): void {
         if (depth > 8) {
@@ -584,6 +597,7 @@ export class SerializerFill {
         SerializerFill.fillImporterSettings(obj.importer, depth + 1);
         SerializerFill.fillPlayerSettings(obj.player, depth + 1);
         SerializerFill.fillExporterSettings(obj.exporter, depth + 1);
+        SerializerFill.fillEditorSettings(obj.editor, depth + 1);
     }
     public static fillSyncPointData(obj: SyncPointData, depth: number = 0): void {
         if (depth > 8) {

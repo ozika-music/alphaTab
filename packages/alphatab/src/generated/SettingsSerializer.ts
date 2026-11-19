@@ -12,6 +12,7 @@ import { NotationSettingsSerializer } from "@coderline/alphatab/generated/Notati
 import { ImporterSettingsSerializer } from "@coderline/alphatab/generated/ImporterSettingsSerializer";
 import { PlayerSettingsSerializer } from "@coderline/alphatab/generated/PlayerSettingsSerializer";
 import { ExporterSettingsSerializer } from "@coderline/alphatab/generated/ExporterSettingsSerializer";
+import { EditorSettingsSerializer } from "@coderline/alphatab/generated/EditorSettingsSerializer";
 import { MapObjectReader } from "@coderline/alphatab/io/MapObjectReader";
 import type { IObjectWriter } from "@coderline/alphatab/io/IObjectWriter";
 import { MapObjectWriter } from "@coderline/alphatab/io/MapObjectWriter";
@@ -19,7 +20,7 @@ import { MapObjectWriter } from "@coderline/alphatab/io/MapObjectWriter";
  * @internal
  */
 export class SettingsSerializer {
-    private static readonly _fields: RecordFields = new RecordFields(["core", "display", "notation", "importer", "player", "exporter"]);
+    private static readonly _fields: RecordFields = new RecordFields(["core", "display", "notation", "importer", "player", "exporter", "editor"]);
     public static fromJson(obj: Settings, m: unknown): void {
         if (!m) {
             return;
@@ -53,6 +54,9 @@ export class SettingsSerializer {
             case 5:
                 ExporterSettingsSerializer.read(obj.exporter, r);
                 return true;
+            case 6:
+                EditorSettingsSerializer.read(obj.editor, r);
+                return true;
         }
         return false;
     }
@@ -60,7 +64,7 @@ export class SettingsSerializer {
         r.readRecord(null, (id, k, rr) => id >= 0 ? SettingsSerializer._readField(obj, id, rr, false) : SettingsSerializer.readFlexibleProperty(obj, k.toLowerCase(), rr));
     }
     public static readFlexibleProperty(obj: Settings, property: string, r: IObjectReader): boolean {
-        if (["core", "display", "notation", "importer", "player", "exporter"].indexOf(property) < 0 && SettingsSerializer.readProperty(obj, property, r, true)) {
+        if (["core", "display", "notation", "importer", "player", "exporter", "editor"].indexOf(property) < 0 && SettingsSerializer.readProperty(obj, property, r, true)) {
             return true;
         }
         if (["core", ""].indexOf(property) >= 0) {
@@ -129,6 +133,17 @@ export class SettingsSerializer {
                 }
             }
         }
+        if (["editor"].indexOf(property) >= 0) {
+            EditorSettingsSerializer.readFlexible(obj.editor, r);
+            return true;
+        }
+        for (const c of ["editor"]) {
+            if (property.indexOf(c) === 0) {
+                if (EditorSettingsSerializer.readFlexibleProperty(obj.editor, property.substring(c.length), r)) {
+                    return true;
+                }
+            }
+        }
         return false;
     }
     public static toJson(obj: Settings | null | undefined): Map<string, unknown> | null {
@@ -154,6 +169,8 @@ export class SettingsSerializer {
         PlayerSettingsSerializer.write(obj.player, w);
         w.field(5);
         ExporterSettingsSerializer.write(obj.exporter, w);
+        w.field(6);
+        EditorSettingsSerializer.write(obj.editor, w);
         w.endObject();
     }
 }
