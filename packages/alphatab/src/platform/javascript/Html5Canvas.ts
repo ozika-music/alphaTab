@@ -159,7 +159,12 @@ export class Html5Canvas implements ICanvas {
         this._measureContext.font = value.toCssString(1);
     }
 
+    // Layout measures some glyphs (e.g. tab bends) with the paint code before the first beginRender:
+    // without a context yet, the text placement reads as the defaults and cannot be changed.
     public get textAlign(): TextAlign {
+        if (!this._context) {
+            return TextAlign.Left;
+        }
         switch (this._context.textAlign) {
             case 'left':
                 return TextAlign.Left;
@@ -173,6 +178,9 @@ export class Html5Canvas implements ICanvas {
     }
 
     public set textAlign(value: TextAlign) {
+        if (!this._context) {
+            return;
+        }
         switch (value) {
             case TextAlign.Left:
                 this._context.textAlign = 'left';
@@ -187,6 +195,9 @@ export class Html5Canvas implements ICanvas {
     }
 
     public get textBaseline(): TextBaseline {
+        if (!this._context) {
+            return TextBaseline.Top;
+        }
         switch (this._context.textBaseline) {
             case 'hanging':
                 return TextBaseline.Top;
@@ -202,6 +213,9 @@ export class Html5Canvas implements ICanvas {
     }
 
     public set textBaseline(value: TextBaseline) {
+        if (!this._context) {
+            return;
+        }
         switch (value) {
             case TextBaseline.Top:
                 this._context.textBaseline = 'hanging';

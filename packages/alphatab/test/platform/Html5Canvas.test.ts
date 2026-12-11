@@ -6,7 +6,7 @@
  */
 
 import { Font } from '@coderline/alphatab/model/Font';
-import { TextBaseline } from '@coderline/alphatab/platform/ICanvas';
+import { TextAlign, TextBaseline } from '@coderline/alphatab/platform/ICanvas';
 import { Html5Canvas } from '@coderline/alphatab/platform/javascript/Html5Canvas';
 import { Settings } from '@coderline/alphatab/Settings';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -59,6 +59,28 @@ describe('Html5CanvasTests', () => {
         canvas.fillText('Lithium', 0, 10);
         return context.drawnY[0];
     }
+
+    // tab bends read and set the text placement during the layout, before anything is rendered
+    it('text-placement-before-first-render', () => {
+        const context = new FakeContext({ alphabeticBaseline: undefined, fontBoundingBoxAscent: undefined });
+        vi.stubGlobal('document', {
+            createElement: () => ({ style: {}, getContext: () => context })
+        });
+
+        const canvas = new Html5Canvas();
+        const measuringBaseline = context.textBaseline;
+        expect(canvas.textBaseline).toBe(TextBaseline.Top);
+        expect(canvas.textAlign).toBe(TextAlign.Left);
+
+        canvas.textBaseline = TextBaseline.Alphabetic;
+        canvas.textAlign = TextAlign.Center;
+        expect(canvas.textBaseline).toBe(TextBaseline.Top);
+        expect(canvas.textAlign).toBe(TextAlign.Left);
+
+        // the measuring context keeps its own baseline
+        expect(context.textBaseline).toBe(measuringBaseline);
+        expect(context.textAlign).toBe('left');
+    });
 
     // 32px serif, measured with the 'hanging' baseline
     it('top-text-chromium-unchanged', () => {
