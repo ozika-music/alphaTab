@@ -31,6 +31,9 @@ jobs:
       - run: npm ci
       # src/generated is not committed; tests compile against it.
       - run: npm run generate-typescript
+      # BundlerShims.test.ts imports the vite/webpack plugin packages, which
+      # resolve to their dist/ (upstream's build.yml builds them before testing).
+      - run: npm run build-vite && npm run build-webpack
 
       - run: npm test
         id: test

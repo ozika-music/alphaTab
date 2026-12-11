@@ -1,3 +1,12 @@
+import { TabRhythmMode } from '@coderline/alphatab/NotationSettings';
+import { StaffPlacement, SystemDisplay } from '@coderline/alphatab/model/ElementDisplay';
+import {
+    NumberedNoteMode,
+    type NumberedStaffConfig,
+    type ScoreStaffConfig,
+    type SlashStaffConfig,
+    type TabStaffConfig
+} from '@coderline/alphatab/model/StaffConfigs';
 import type { Track } from '@coderline/alphatab/model/Track';
 
 /**
@@ -73,6 +82,23 @@ export enum TrackNameOrientation {
 }
 
 /**
+ * Lists the different places where string tuning information is displayed.
+ * @since 1.9.0
+ * @public
+ */
+export enum TuningDisplayMode {
+    /**
+     * Tuning information is displayed above the score.
+     */
+    Score = 0,
+
+    /**
+     * Tuning note names are displayed beside the corresponding tab staff lines.
+     */
+    Staff = 1
+}
+
+/**
  * How bar numbers are displayed
  * @public
  */
@@ -89,6 +115,30 @@ export enum BarNumberDisplay {
      * Hide all bar numbers
      */
     Hide = 2
+}
+
+/**
+ * Lists the places where lyrics are displayed.
+ * @since 1.10.0
+ * @public
+ */
+export enum LyricsPlacement {
+    /**
+     * Lyrics are displayed below the standard notation staff. Without standard notation,
+     * they are displayed below the next shown staff (tablature, slash, numbered).
+     */
+    Below = 0,
+
+    /**
+     * Lyrics are displayed above the standard notation staff. Without standard notation,
+     * they are displayed above the next shown staff (tablature, slash, numbered).
+     */
+    Above = 1,
+
+    /**
+     * Lyrics are not displayed.
+     */
+    Hidden = 2
 }
 
 /**
@@ -118,6 +168,18 @@ export class RenderStylesheet {
      * Whether to show the tuning.
      */
     public globalDisplayTuning: boolean = true;
+
+    /**
+     * The place where tuning information is displayed.
+     * @since 1.9.0
+     */
+    public tuningDisplayMode: TuningDisplayMode = TuningDisplayMode.Score;
+
+    /**
+     * The place where lyrics are displayed.
+     * @since 1.10.0
+     */
+    public lyricsPlacement: LyricsPlacement = LyricsPlacement.Below;
 
     /**
      * Whether to show the tuning.(per-track)
@@ -205,7 +267,62 @@ export class RenderStylesheet {
     public showSingleStaffBrackets: boolean = false;
 
     /**
-     * How bar numbers should be displayed.
+     * How bar numbers should be displayed score-wide.
+     * @deprecated Use {@link scoreConfig}, {@link tabConfig},
+     * {@link slashConfig}, or {@link numberedConfig} `.barNumber` for
+     * per-staff-type control. The setter broadcasts to all four
+     * staff-type entries.
      */
-    public barNumberDisplay: BarNumberDisplay = BarNumberDisplay.AllBars;
+    public get barNumberDisplay(): BarNumberDisplay {
+        return this.scoreConfig.barNumber!;
+    }
+    public set barNumberDisplay(value: BarNumberDisplay) {
+        this.scoreConfig.barNumber = value;
+        this.tabConfig.barNumber = value;
+        this.slashConfig.barNumber = value;
+        this.numberedConfig.barNumber = value;
+    }
+
+    /**
+     * Score-wide display configuration for the standard-notation staff.
+     * @since 1.9.0
+     */
+    public scoreConfig: ScoreStaffConfig = {
+        clef: { isVisible: true, staffPlacement: StaffPlacement.AllStaves, systemDisplay: SystemDisplay.AllSystems },
+        keySignature: { isVisible: true, staffPlacement: StaffPlacement.AllStaves, systemDisplay: SystemDisplay.AllSystems },
+        timeSignature: { isVisible: true, staffPlacement: StaffPlacement.AllStaves, systemDisplay: SystemDisplay.AllSystems },
+        barNumber: BarNumberDisplay.FirstOfSystem
+    };
+
+    /**
+     * Score-wide display configuration for the tablature staff.
+     * @since 1.9.0
+     */
+    public tabConfig: TabStaffConfig = {
+        clef: { isVisible: true, staffPlacement: StaffPlacement.AllStaves, systemDisplay: SystemDisplay.AllSystems },
+        timeSignature: { isVisible: true, staffPlacement: StaffPlacement.Primary, systemDisplay: SystemDisplay.AllSystems },
+        barNumber: BarNumberDisplay.FirstOfSystem,
+        rhythm: TabRhythmMode.Automatic,
+        rests: { isVisible: true, staffPlacement: StaffPlacement.Primary }
+    };
+
+    /**
+     * Score-wide display configuration for the slash staff.
+     * @since 1.9.0
+     */
+    public slashConfig: SlashStaffConfig = {
+        keySignature: { isVisible: false },
+        timeSignature: { isVisible: true, staffPlacement: StaffPlacement.Primary, systemDisplay: SystemDisplay.AllSystems },
+        barNumber: BarNumberDisplay.FirstOfSystem
+    };
+
+    /**
+     * Score-wide display configuration for the numbered (jianpu) staff.
+     * @since 1.9.0
+     */
+    public numberedConfig: NumberedStaffConfig = {
+        timeSignature: { isVisible: true, staffPlacement: StaffPlacement.Primary, systemDisplay: SystemDisplay.AllSystems },
+        barNumber: BarNumberDisplay.FirstOfSystem,
+        notes: NumberedNoteMode.AllNotes
+    };
 }

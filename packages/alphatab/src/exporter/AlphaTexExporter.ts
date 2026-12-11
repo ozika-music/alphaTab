@@ -17,7 +17,9 @@ import {
     type AlphaTexScoreNode,
     type AlphaTexStringLiteral,
     type AlphaTexArgumentList,
-    type IAlphaTexAstNode
+    type IAlphaTexAstNode,
+    type AlphaTexDotTokenNode,
+    type AlphaTexAtTokenNode
 } from '@coderline/alphatab/importer/alphaTex/AlphaTexAst';
 import type { IAlphaTexLanguageImportHandler } from '@coderline/alphatab/importer/alphaTex/IAlphaTexLanguageImportHandler';
 import { IOHelper } from '@coderline/alphatab/io/IOHelper';
@@ -26,9 +28,9 @@ import type { Beat } from '@coderline/alphatab/model/Beat';
 import type { Note } from '@coderline/alphatab/model/Note';
 import { PercussionMapper } from '@coderline/alphatab/model/PercussionMapper';
 import type { Score } from '@coderline/alphatab/model/Score';
+import { SpelledPitch } from '@coderline/alphatab/model/SpelledPitch';
 import type { Staff } from '@coderline/alphatab/model/Staff';
 import type { Track } from '@coderline/alphatab/model/Track';
-import { Tuning } from '@coderline/alphatab/model/Tuning';
 import { Settings } from '@coderline/alphatab/Settings';
 
 /**
@@ -181,7 +183,7 @@ class AlphaTexPrinter {
         this._writeComments(n.leadingComments);
 
         this._writeValue(n.noteValue);
-        this._writeToken(n.noteStringDot, false);
+        this._writeToken(n.noteStringSeparator, false);
         this._writeValue(n.noteString);
 
         if (n.noteEffects) {
@@ -377,6 +379,9 @@ class AlphaTexPrinter {
             switch (tokenNode.nodeType) {
                 case AlphaTexNodeType.Dot:
                     this._writer.write('.');
+                    break;
+                case AlphaTexNodeType.At:
+                    this._writer.write('@');
                     break;
                 case AlphaTexNodeType.Backslash:
                     this._writer.write('\\');
@@ -658,19 +663,30 @@ export class AlphaTexExporter extends ScoreExporter {
                 nodeType: AlphaTexNodeType.String,
                 text: PercussionMapper.getArticulationName(data)
             } as AlphaTexStringLiteral;
+
+            if (!Number.isNaN(data.string)) {
+                note.noteStringSeparator = {
+                    nodeType: AlphaTexNodeType.At
+                } as AlphaTexAtTokenNode;
+                const stringNumber = data.beat.voice.bar.staff.tuning.length - data.string + 1;
+                note.noteString = {
+                    nodeType: AlphaTexNodeType.Number,
+                    value: stringNumber
+                };
+            }
         } else if (data.isPiano) {
             note.noteValue = {
                 nodeType: AlphaTexNodeType.Ident,
-                text: Tuning.getTextForTuning(data.realValueWithoutHarmonic, true)
+                text: SpelledPitch.formatValue(data.realValueWithoutHarmonic, true, true)
             } as AlphaTexIdentifier;
         } else if (data.isStringed) {
             note.noteValue = {
                 nodeType: AlphaTexNodeType.Number,
                 value: data.fret
             } as AlphaTexNumberLiteral;
-            note.noteStringDot = {
+            note.noteStringSeparator = {
                 nodeType: AlphaTexNodeType.Dot
-            };
+            } as AlphaTexDotTokenNode;
             const stringNumber = data.beat.voice.bar.staff.tuning.length - data.string + 1;
             note.noteString = {
                 nodeType: AlphaTexNodeType.Number,

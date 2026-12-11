@@ -51,7 +51,9 @@ export {
     TrackNamePolicy,
     TrackNameMode,
     TrackNameOrientation,
-    BarNumberDisplay
+    TuningDisplayMode,
+    BarNumberDisplay,
+    LyricsPlacement
 } from '@coderline/alphatab/model/RenderStylesheet';
 export { RepeatGroup } from '@coderline/alphatab/model/RepeatGroup';
 export { Score, ScoreSubElement, ScoreStyle, HeaderFooterStyle } from '@coderline/alphatab/model/Score';
@@ -59,6 +61,7 @@ export { Section } from '@coderline/alphatab/model/Section';
 export { SimileMark } from '@coderline/alphatab/model/SimileMark';
 export { SlideInType } from '@coderline/alphatab/model/SlideInType';
 export { SlideOutType } from '@coderline/alphatab/model/SlideOutType';
+export { SpelledPitch } from '@coderline/alphatab/model/SpelledPitch';
 export { Staff } from '@coderline/alphatab/model/Staff';
 export { Track, TrackSubElement, TrackStyle } from '@coderline/alphatab/model/Track';
 export { TripletFeel } from '@coderline/alphatab/model/TripletFeel';
@@ -70,3 +73,21 @@ export { WahPedal } from '@coderline/alphatab/model/WahPedal';
 export { WhammyType } from '@coderline/alphatab/model/WhammyType';
 export { ElementStyle } from '@coderline/alphatab/model/ElementStyle';
 export { BackingTrack } from '@coderline/alphatab/model/BackingTrack';
+export {
+    StaffPlacement,
+    SystemDisplay,
+    type ElementDisplay
+} from '@coderline/alphatab/model/ElementDisplay';
+export {
+    NumberedNoteMode,
+    type ScoreStaffConfig,
+    type TabStaffConfig,
+    type SlashStaffConfig,
+    type NumberedStaffConfig
+} from '@coderline/alphatab/model/StaffConfigs';
+export type {
+    ScoreBarOverride,
+    TabBarOverride,
+    SlashBarOverride,
+    NumberedBarOverride
+} from '@coderline/alphatab/model/BarOverrides';

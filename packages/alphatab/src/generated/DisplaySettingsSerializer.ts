@@ -4,163 +4,195 @@
 // the code is regenerated.
 // </auto-generated>
 import { DisplaySettings } from "@coderline/alphatab/DisplaySettings";
-import { JsonHelper } from "@coderline/alphatab/io/JsonHelper";
-import { RenderingResourcesSerializer } from "@coderline/alphatab/generated/RenderingResourcesSerializer";
+import type { IObjectReader } from "@coderline/alphatab/io/IObjectReader";
+import { RecordFields } from "@coderline/alphatab/io/RecordFields";
 import { LayoutMode } from "@coderline/alphatab/LayoutMode";
+import { JsonHelper } from "@coderline/alphatab/io/JsonHelper";
 import { StaveProfile } from "@coderline/alphatab/StaveProfile";
+import { RenderingResourcesSerializer } from "@coderline/alphatab/generated/RenderingResourcesSerializer";
 import { SystemsLayoutMode } from "@coderline/alphatab/DisplaySettings";
+import type { IObjectWriter } from "@coderline/alphatab/io/IObjectWriter";
 /**
  * @internal
  */
 export class DisplaySettingsSerializer {
-    public static fromJson(obj: DisplaySettings, m: unknown): void {
-        if (!m) {
-            return;
-        }
-        JsonHelper.forEach(m, (v, k) => DisplaySettingsSerializer.setProperty(obj, k.toLowerCase(), v));
+    private static readonly _fields: RecordFields = new RecordFields(["scale", "stretchforce", "spacingratio", "layoutmode", "staveprofile", "barsperrow", "startbar", "barcount", "firstbarnumber", "barcountperpartial", "lastsystemfillthreshold", "justifylastsystem", "resources", "padding", "firstsystempaddingtop", "systempaddingtop", "systempaddingbottom", "lastsystempaddingbottom", "systemlabelpaddingleft", "systemlabelpaddingright", "accoladebarpaddingright", "inlinetuningpaddingright", "firstnotationstaffpaddingtop", "lastnotationstaffpaddingbottom", "notationstaffpaddingtop", "notationstaffpaddingbottom", "effectstaffpaddingtop", "effectstaffpaddingbottom", "firststaffpaddingleft", "staffpaddingleft", "effectbandpaddingbottom", "trackstaffpaddingbetween", "lyriclinespaddingbetween", "systemslayoutmode"]);
+    public static read(obj: DisplaySettings, reader: IObjectReader): void {
+        reader.readRecord(DisplaySettingsSerializer._fields, (id, k, rr) => DisplaySettingsSerializer._readField(obj, id, rr, false));
     }
-    public static toJson(obj: DisplaySettings | null): Map<string, unknown> | null {
-        if (!obj) {
-            return null;
-        }
-        const o = new Map<string, unknown>();
-        o.set("scale", obj.scale);
-        o.set("stretchforce", obj.stretchForce);
-        o.set("layoutmode", obj.layoutMode as number);
-        o.set("staveprofile", obj.staveProfile as number);
-        o.set("barsperrow", obj.barsPerRow);
-        o.set("startbar", obj.startBar);
-        o.set("barcount", obj.barCount);
-        o.set("firstbarnumber", obj.firstBarNumber);
-        o.set("barcountperpartial", obj.barCountPerPartial);
-        o.set("justifylastsystem", obj.justifyLastSystem);
-        o.set("resources", RenderingResourcesSerializer.toJson(obj.resources));
-        o.set("padding", obj.padding);
-        o.set("firstsystempaddingtop", obj.firstSystemPaddingTop);
-        o.set("systempaddingtop", obj.systemPaddingTop);
-        o.set("systempaddingbottom", obj.systemPaddingBottom);
-        o.set("lastsystempaddingbottom", obj.lastSystemPaddingBottom);
-        o.set("systemlabelpaddingleft", obj.systemLabelPaddingLeft);
-        o.set("systemlabelpaddingright", obj.systemLabelPaddingRight);
-        o.set("accoladebarpaddingright", obj.accoladeBarPaddingRight);
-        o.set("firstnotationstaffpaddingtop", obj.firstNotationStaffPaddingTop);
-        o.set("lastnotationstaffpaddingbottom", obj.lastNotationStaffPaddingBottom);
-        o.set("notationstaffpaddingtop", obj.notationStaffPaddingTop);
-        o.set("notationstaffpaddingbottom", obj.notationStaffPaddingBottom);
-        o.set("effectstaffpaddingtop", obj.effectStaffPaddingTop);
-        o.set("effectstaffpaddingbottom", obj.effectStaffPaddingBottom);
-        o.set("firststaffpaddingleft", obj.firstStaffPaddingLeft);
-        o.set("staffpaddingleft", obj.staffPaddingLeft);
-        o.set("effectbandpaddingbottom", obj.effectBandPaddingBottom);
-        o.set("trackstaffpaddingbetween", obj.trackStaffPaddingBetween);
-        o.set("lyriclinespaddingbetween", obj.lyricLinesPaddingBetween);
-        o.set("systemslayoutmode", obj.systemsLayoutMode as number);
-        return o;
+    public static readProperty(obj: DisplaySettings, property: string, r: IObjectReader, flexible: boolean): boolean {
+        const id = DisplaySettingsSerializer._fields.idOf(property);
+        return id >= 0 ? DisplaySettingsSerializer._readField(obj, id, r, flexible) : false;
     }
-    public static setProperty(obj: DisplaySettings, property: string, v: unknown): boolean {
-        switch (property) {
-            case "scale":
-                obj.scale = v! as number;
+    private static _readField(obj: DisplaySettings, id: number, r: IObjectReader, flexible: boolean): boolean {
+        switch (id) {
+            case 0:
+                obj.scale = r.readNumber();
                 return true;
-            case "stretchforce":
-                obj.stretchForce = v! as number;
+            case 1:
+                obj.stretchForce = r.readNumber();
                 return true;
-            case "layoutmode":
-                obj.layoutMode = JsonHelper.parseEnum<LayoutMode>(v, LayoutMode)!;
+            case 2:
+                obj.spacingRatio = r.readNumber();
                 return true;
-            case "staveprofile":
-                obj.staveProfile = JsonHelper.parseEnum<StaveProfile>(v, StaveProfile)!;
+            case 3:
+                obj.layoutMode = JsonHelper.parseEnum<LayoutMode>(r.readValue(), LayoutMode)!;
                 return true;
-            case "barsperrow":
-                obj.barsPerRow = v! as number;
+            case 4:
+                obj.staveProfile = JsonHelper.parseEnum<StaveProfile>(r.readValue(), StaveProfile)!;
                 return true;
-            case "startbar":
-                obj.startBar = v! as number;
+            case 5:
+                obj.barsPerRow = r.readNumber();
                 return true;
-            case "barcount":
-                obj.barCount = v! as number;
+            case 6:
+                obj.startBar = r.readNumber();
                 return true;
-            case "firstbarnumber":
-                obj.firstBarNumber = v! as number;
+            case 7:
+                obj.barCount = r.readNumber();
                 return true;
-            case "barcountperpartial":
-                obj.barCountPerPartial = v! as number;
+            case 8:
+                obj.firstBarNumber = r.isNullish() ? Number.NaN : r.readNumber();
                 return true;
-            case "justifylastsystem":
-                obj.justifyLastSystem = v! as boolean;
+            case 9:
+                obj.barCountPerPartial = r.readNumber();
                 return true;
-            case "padding":
-                obj.padding = v! as number[];
+            case 10:
+                obj.lastSystemFillThreshold = r.readNumber();
                 return true;
-            case "firstsystempaddingtop":
-                obj.firstSystemPaddingTop = v! as number;
+            case 11:
+                obj.justifyLastSystem = r.readBoolean();
                 return true;
-            case "systempaddingtop":
-                obj.systemPaddingTop = v! as number;
+            case 12:
+                RenderingResourcesSerializer.read(obj.resources, r);
                 return true;
-            case "systempaddingbottom":
-                obj.systemPaddingBottom = v! as number;
+            case 13:
+                obj.padding = r.readValue()! as number[];
                 return true;
-            case "lastsystempaddingbottom":
-                obj.lastSystemPaddingBottom = v! as number;
+            case 14:
+                obj.firstSystemPaddingTop = r.readNumber();
                 return true;
-            case "systemlabelpaddingleft":
-                obj.systemLabelPaddingLeft = v! as number;
+            case 15:
+                obj.systemPaddingTop = r.readNumber();
                 return true;
-            case "systemlabelpaddingright":
-                obj.systemLabelPaddingRight = v! as number;
+            case 16:
+                obj.systemPaddingBottom = r.readNumber();
                 return true;
-            case "accoladebarpaddingright":
-                obj.accoladeBarPaddingRight = v! as number;
+            case 17:
+                obj.lastSystemPaddingBottom = r.readNumber();
                 return true;
-            case "firstnotationstaffpaddingtop":
-                obj.firstNotationStaffPaddingTop = v! as number;
+            case 18:
+                obj.systemLabelPaddingLeft = r.readNumber();
                 return true;
-            case "lastnotationstaffpaddingbottom":
-                obj.lastNotationStaffPaddingBottom = v! as number;
+            case 19:
+                obj.systemLabelPaddingRight = r.readNumber();
                 return true;
-            case "notationstaffpaddingtop":
-                obj.notationStaffPaddingTop = v! as number;
+            case 20:
+                obj.accoladeBarPaddingRight = r.readNumber();
                 return true;
-            case "notationstaffpaddingbottom":
-                obj.notationStaffPaddingBottom = v! as number;
+            case 21:
+                obj.inlineTuningPaddingRight = r.readNumber();
                 return true;
-            case "effectstaffpaddingtop":
-                obj.effectStaffPaddingTop = v! as number;
+            case 22:
+                obj.firstNotationStaffPaddingTop = r.readNumber();
                 return true;
-            case "effectstaffpaddingbottom":
-                obj.effectStaffPaddingBottom = v! as number;
+            case 23:
+                obj.lastNotationStaffPaddingBottom = r.readNumber();
                 return true;
-            case "firststaffpaddingleft":
-                obj.firstStaffPaddingLeft = v! as number;
+            case 24:
+                obj.notationStaffPaddingTop = r.readNumber();
                 return true;
-            case "staffpaddingleft":
-                obj.staffPaddingLeft = v! as number;
+            case 25:
+                obj.notationStaffPaddingBottom = r.readNumber();
                 return true;
-            case "effectbandpaddingbottom":
-                obj.effectBandPaddingBottom = v! as number;
+            case 26:
+                obj.effectStaffPaddingTop = r.readNumber();
                 return true;
-            case "trackstaffpaddingbetween":
-                obj.trackStaffPaddingBetween = v! as number;
+            case 27:
+                obj.effectStaffPaddingBottom = r.readNumber();
                 return true;
-            case "lyriclinespaddingbetween":
-                obj.lyricLinesPaddingBetween = v! as number;
+            case 28:
+                obj.firstStaffPaddingLeft = r.readNumber();
                 return true;
-            case "systemslayoutmode":
-                obj.systemsLayoutMode = JsonHelper.parseEnum<SystemsLayoutMode>(v, SystemsLayoutMode)!;
+            case 29:
+                obj.staffPaddingLeft = r.readNumber();
                 return true;
+            case 30:
+                obj.effectBandPaddingBottom = r.readNumber();
+                return true;
+            case 31:
+                obj.trackStaffPaddingBetween = r.readNumber();
+                return true;
+            case 32:
+                obj.lyricLinesPaddingBetween = r.readNumber();
+                return true;
+            case 33:
+                obj.systemsLayoutMode = JsonHelper.parseEnum<SystemsLayoutMode>(r.readValue(), SystemsLayoutMode)!;
+                return true;
+        }
+        return false;
+    }
+    public static readFlexible(obj: DisplaySettings, r: IObjectReader): void {
+        r.readRecord(null, (id, k, rr) => id >= 0 ? DisplaySettingsSerializer._readField(obj, id, rr, false) : DisplaySettingsSerializer.readFlexibleProperty(obj, k.toLowerCase(), rr));
+    }
+    public static readFlexibleProperty(obj: DisplaySettings, property: string, r: IObjectReader): boolean {
+        if (["resources"].indexOf(property) < 0 && DisplaySettingsSerializer.readProperty(obj, property, r, true)) {
+            return true;
         }
         if (["resources"].indexOf(property) >= 0) {
-            RenderingResourcesSerializer.fromJson(obj.resources, v as Map<string, unknown>);
+            RenderingResourcesSerializer.readFlexible(obj.resources, r);
             return true;
         }
         for (const c of ["resources"]) {
             if (property.indexOf(c) === 0) {
-                if (RenderingResourcesSerializer.setProperty(obj.resources, property.substring(c.length), v)) {
+                if (RenderingResourcesSerializer.readFlexibleProperty(obj.resources, property.substring(c.length), r)) {
                     return true;
                 }
             }
         }
         return false;
+    }
+    public static write(obj: DisplaySettings | null | undefined, w: IObjectWriter): void {
+        if (!obj) {
+            w.writeNull();
+            return;
+        }
+        w.startObject(DisplaySettingsSerializer._fields);
+        w.numberField(0, obj.scale);
+        w.numberField(1, obj.stretchForce);
+        w.numberField(2, obj.spacingRatio);
+        w.numberField(3, obj.layoutMode as number);
+        w.numberField(4, obj.staveProfile as number);
+        w.numberField(5, obj.barsPerRow);
+        w.numberField(6, obj.startBar);
+        w.numberField(7, obj.barCount);
+        if (!Number.isNaN(obj.firstBarNumber)) {
+            w.numberField(8, obj.firstBarNumber);
+        }
+        w.numberField(9, obj.barCountPerPartial);
+        w.numberField(10, obj.lastSystemFillThreshold);
+        w.field(12);
+        RenderingResourcesSerializer.write(obj.resources, w);
+        w.valueField(13, obj.padding);
+        w.numberField(14, obj.firstSystemPaddingTop);
+        w.numberField(15, obj.systemPaddingTop);
+        w.numberField(16, obj.systemPaddingBottom);
+        w.numberField(17, obj.lastSystemPaddingBottom);
+        w.numberField(18, obj.systemLabelPaddingLeft);
+        w.numberField(19, obj.systemLabelPaddingRight);
+        w.numberField(20, obj.accoladeBarPaddingRight);
+        w.numberField(21, obj.inlineTuningPaddingRight);
+        w.numberField(22, obj.firstNotationStaffPaddingTop);
+        w.numberField(23, obj.lastNotationStaffPaddingBottom);
+        w.numberField(24, obj.notationStaffPaddingTop);
+        w.numberField(25, obj.notationStaffPaddingBottom);
+        w.numberField(26, obj.effectStaffPaddingTop);
+        w.numberField(27, obj.effectStaffPaddingBottom);
+        w.numberField(28, obj.firstStaffPaddingLeft);
+        w.numberField(29, obj.staffPaddingLeft);
+        w.numberField(30, obj.effectBandPaddingBottom);
+        w.numberField(31, obj.trackStaffPaddingBetween);
+        w.numberField(32, obj.lyricLinesPaddingBetween);
+        w.numberField(33, obj.systemsLayoutMode as number);
+        w.endObject();
     }
 }

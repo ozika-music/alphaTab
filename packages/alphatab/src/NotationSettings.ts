@@ -212,7 +212,7 @@ export enum NotationElement {
     EffectLetRing = 23,
 
     /**
-     * The lyrics of the track shown above the staff.
+     * The lyrics of the track, placed as configured in `RenderStylesheet.lyricsPlacement`.
      */
     EffectLyrics = 24,
 
@@ -382,13 +382,7 @@ export enum NotationElement {
     /**
      * The slide text shown on slurs.
      */
-    EffectSlideText = 57,
-
-    /**
-     * The "rendered by alphaTab" attribution shown below the music sheet.
-     * Visible by default.
-     */
-    RenderedByAttribution = 58
+    EffectSlideText = 57
 }
 
 /**
@@ -493,7 +487,7 @@ export class NotationSettings {
      * settings.Notation.Elements[AlphaTab.NotationElement.TrackNames] = false;
      * ```
      * @example
-     * Android
+     * Kotlin
      * ```kotlin
      * val settings = AlphaTab.Settings();
      * settings.notation.elements[alphaTab.NotationElement.ScoreTitle] = false;
@@ -540,6 +534,9 @@ export class NotationSettings {
      * @remarks
      * This setting allows transposing of tracks for display and playback.
      * The `transpositionPitches` setting allows defining an additional pitch offset per track, that is then considered when displaying the music sheet.
+     *
+     * {@since 1.10.0} Guitar tabs of transposed tracks move notes to other strings when the shifted fret is not playable
+     * on their string. Notes which fit on no string keep their string and are painted in `display.resources.tabUnplayableFretColor`.
      */
     public transpositionPitches: number[] = [];
 

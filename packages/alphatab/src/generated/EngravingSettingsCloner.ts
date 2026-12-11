@@ -93,7 +93,11 @@ export class EngravingSettingsCloner {
         clone.tuningGlyphStringRowPadding = original.tuningGlyphStringRowPadding;
         clone.directionsScale = original.directionsScale;
         clone.multiVoiceDisplacedNoteHeadSpacing = original.multiVoiceDisplacedNoteHeadSpacing;
+        clone.staffContentPadding = original.staffContentPadding;
+        clone.beatContentPadding = original.beatContentPadding;
+        clone.barlineContentPadding = original.barlineContentPadding;
         clone.stemFlagHeight = new Map(original.stemFlagHeight);
+        clone.numberedChordNoteGap = original.numberedChordNoteGap;
         return clone;
     }
 }

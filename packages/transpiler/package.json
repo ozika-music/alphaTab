@@ -1,6 +1,6 @@
 {
     "name": "@coderline/alphatab-transpiler",
-    "version": "1.9.0",
+    "version": "1.10.0",
     "type": "module",
     "description": "The transpiler toolkit to translate alphaTab to C# and Kotlin",
     "private": true,
@@ -12,6 +12,6 @@
     },
     "devDependencies": {
         "typescript": "^6.0.3",
-        "vitest": "^4.1.8"
+        "vitest": "^5.0.5"
     }
 }

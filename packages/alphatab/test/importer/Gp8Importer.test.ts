@@ -8,11 +8,13 @@ import { Duration } from '@coderline/alphatab/model/Duration';
 import {
     BarNumberDisplay,
     BracketExtendMode,
+    LyricsPlacement,
     TrackNameMode,
     TrackNameOrientation,
-    TrackNamePolicy
+    TrackNamePolicy,
+    TuningDisplayMode
 } from '@coderline/alphatab/model/RenderStylesheet';
-import { ScoreSubElement } from '@coderline/alphatab/model/Score';
+import { type Score, ScoreSubElement } from '@coderline/alphatab/model/Score';
 import { TextAlign } from '@coderline/alphatab/platform/ICanvas';
 import { BeamDirection } from '@coderline/alphatab/rendering/utils/BeamDirection';
 import { Settings } from '@coderline/alphatab/Settings';
@@ -515,5 +517,78 @@ describe('Gp8ImporterTest', () => {
         const score = reader.readScore();
         expect(score.masterBars.length).toBe(100);
         expect(score.tracks.length).toBe(3);
+    });
+
+    /**
+     * Expects all percussion notes on a string of their staff and at most one note per string and beat.
+     * @returns the number of checked notes
+     */
+    function checkPercussionStrings(score: Score): number {
+        let notes = 0;
+        for (const track of score.tracks) {
+            for (const staff of track.staves) {
+                if (!staff.isPercussion) {
+                    continue;
+                }
+                for (const bar of staff.bars) {
+                    for (const voice of bar.voices) {
+                        for (const beat of voice.beats) {
+                            const strings = new Set<number>();
+                            for (const note of beat.notes) {
+                                expect(note.string).toBeGreaterThanOrEqual(1);
+                                expect(note.string).toBeLessThanOrEqual(staff.tuning.length);
+                                expect(strings.has(note.string)).toBe(false);
+                                strings.add(note.string);
+                                expect(beat.getNoteOnString(note.string)).toBe(note);
+                                notes++;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return notes;
+    }
+
+    it('percussion-strings-out-of-range', async () => {
+        // both files store drum notes on strings 0, -1, -3 and 7 of a 6 string staff
+        const faulty = (await prepareImporterWithFile('guitarpro8/faulty.gp')).readScore();
+        expect(checkPercussionStrings(faulty)).toBe(772);
+        const orphan = (await prepareImporterWithFile('guitarpro8/orphan-tempo-automation.gp')).readScore();
+        expect(checkPercussionStrings(orphan)).toBe(1301);
+    });
+
+    it('tuning-alteration', async () => {
+        const score = (await prepareImporterWithFile('guitarpro8/tuning-alteration.gp')).readScore();
+        const spellings = score.tracks.map(t => {
+            const tuning = t.staves[0].stringTuning;
+            return tuning.pitches.map(p => p.toString()).join(' ');
+        });
+        expect(spellings).toEqual([
+            'D#4 A#3 F#3 C#3 G#2 D#2',
+            'Eb4 Bb3 Gb3 Db3 Ab2 Eb2',
+            'D#4 A#3 F#3 C#3 G#2 C#2',
+            'E4 B3 G3 D3 A2 E2'
+        ]);
+    });
+
+    it('tuning-before-staff', async () =>{
+        const reader = await prepareImporterWithFile('guitarpro8/tuning-before-staff.gp');
+        const score = reader.readScore();
+
+        expect(score.stylesheet.tuningDisplayMode).toBe(TuningDisplayMode.Staff);
+        
+    })
+
+    async function lyricsPlacement(name: string): Promise<LyricsPlacement> {
+        const reader = await prepareImporterWithFile(`guitarpro8/lyrics-placement-${name}.gp`);
+        return reader.readScore().stylesheet.lyricsPlacement;
+    }
+
+    it('lyrics-placement', async () => {
+        expect(await lyricsPlacement('above-score-tab')).toBe(LyricsPlacement.Above);
+        expect(await lyricsPlacement('below-score-tab')).toBe(LyricsPlacement.Below);
+        expect(await lyricsPlacement('below-tab')).toBe(LyricsPlacement.Below);
+        expect(await lyricsPlacement('hide-score-tab')).toBe(LyricsPlacement.Hidden);
     });
 });

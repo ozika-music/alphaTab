@@ -1,4 +1,5 @@
-﻿using System.Globalization;
+﻿using System;
+using System.Globalization;
 
 namespace AlphaTab.Core.EcmaScript;
 
@@ -9,6 +10,11 @@ internal static class Number
     public const double MAX_SAFE_INTEGER = 9007199254740991.0;
     public const double NaN = double.NaN;
 
+    public static bool IsInteger(double v)
+    {
+        return !double.IsNaN(v) && !double.IsInfinity(v) && System.Math.Floor(v) == v;
+    }
+
     public static double ParseInt(char c)
     {
         return ParseInt(c.ToString());
@@ -16,12 +22,7 @@ internal static class Number
 
     public static double ParseInt(string s)
     {
-        if (double.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out var d))
-        {
-            return (int)d;
-        }
-
-        return double.NaN;
+        return ParseInt(s, 0);
     }
 
     public static double ParseInt(char c, int radix)
@@ -29,32 +30,34 @@ internal static class Number
         return ParseInt(c.ToString(), radix);
     }
 
+    /// <summary>
+    /// Parses an integer in radix 10 (also for radix 0) or 16, culture-invariant, with optional surrounding
+    /// whitespace. In radix 10 the text is read like <see cref="ParseFloat"/> and truncated towards zero
+    /// (<c>"3.5"</c> gives 3, <c>"-0.5"</c> gives -0). Unlike ECMAScript, text with trailing characters is NaN.
+    /// </summary>
     public static double ParseInt(string s, int radix)
     {
-        if (radix == 16 && int.TryParse(s, NumberStyles.HexNumber,
-                CultureInfo.InvariantCulture,
-                out var d))
+        switch (radix)
         {
-            return d;
+            case 0:
+            case 10:
+                return System.Math.Truncate(ParseFloat(s));
+            case 16:
+                return ulong.TryParse(s, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out var hex)
+                    ? hex
+                    : double.NaN;
+            default:
+                throw new NotSupportedException($"Radix {radix} is not supported");
         }
-
-        if (radix == 10 && int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture,
-                out d))
-        {
-            return d;
-        }
-
-        return double.NaN;
     }
 
+    /// <summary>
+    /// Parses a decimal number with optional sign, fraction and exponent, culture-invariant, with optional
+    /// surrounding whitespace. Unlike ECMAScript, text with trailing characters is NaN.
+    /// </summary>
     public static double ParseFloat(string s)
     {
-        if (double.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out var d))
-        {
-            return d;
-        }
-
-        return double.NaN;
+        return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : double.NaN;
     }
 
     public static bool IsNaN(double d)

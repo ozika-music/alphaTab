@@ -8,9 +8,11 @@ import { Color } from '@coderline/alphatab/model/Color';
 import {
     BarNumberDisplay,
     type BracketExtendMode,
+    LyricsPlacement,
     TrackNameMode,
     TrackNameOrientation,
-    TrackNamePolicy
+    TrackNamePolicy,
+    TuningDisplayMode
 } from '@coderline/alphatab/model/RenderStylesheet';
 import type { IWriteable } from '@coderline/alphatab/io/IWriteable';
 import { AlphaTabError, AlphaTabErrorType } from '@coderline/alphatab/AlphaTabError';
@@ -87,7 +89,12 @@ export class BinaryStylesheet {
         const readable: ByteBuffer = ByteBuffer.fromBuffer(data);
         const entryCount: number = IOHelper.readInt32BE(readable);
         for (let i: number = 0; i < entryCount; i++) {
-            const key: string = GpBinaryHelpers.gpReadString(readable, readable.readByte(), 'utf-8', maxDecodingBufferSize);
+            const key: string = GpBinaryHelpers.gpReadString(
+                readable,
+                readable.readByte(),
+                'utf-8',
+                maxDecodingBufferSize
+            );
             const type: DataType = readable.readByte() as DataType;
             this._types.set(key, type);
             switch (type) {
@@ -104,7 +111,12 @@ export class BinaryStylesheet {
                     this.addValue(key, fvalue);
                     break;
                 case DataType.String:
-                    const s: string = GpBinaryHelpers.gpReadString(readable, IOHelper.readInt16BE(readable), 'utf-8', maxDecodingBufferSize);
+                    const s: string = GpBinaryHelpers.gpReadString(
+                        readable,
+                        IOHelper.readInt16BE(readable),
+                        'utf-8',
+                        maxDecodingBufferSize
+                    );
                     this.addValue(key, s);
                     break;
                 case DataType.Point:
@@ -134,8 +146,16 @@ export class BinaryStylesheet {
     }
 
     public apply(score: Score): void {
+        let hideLyrics = false;
+        let drawLyricsUpside = false;
         for (const [key, value] of this.raw) {
             switch (key) {
+                case 'System/hideLyrics':
+                    hideLyrics = value as boolean;
+                    break;
+                case 'System/drawLyricsUpside':
+                    drawLyricsUpside = value as boolean;
+                    break;
                 case 'StandardNotation/hideDynamics':
                     score.stylesheet.hideDynamics = value as boolean;
                     break;
@@ -362,7 +382,23 @@ export class BinaryStylesheet {
                             break;
                     }
                     break;
+                case 'Global/TuningDisplayMode':
+                    switch (value as number) {
+                        case 0:
+                            score.stylesheet.tuningDisplayMode = TuningDisplayMode.Staff;
+                            break;
+                        case 2:
+                            score.stylesheet.tuningDisplayMode = TuningDisplayMode.Score;
+                            break;
+                    }
+                    break;
             }
+        }
+
+        if (hideLyrics) {
+            score.stylesheet.lyricsPlacement = LyricsPlacement.Hidden;
+        } else if (drawLyricsUpside) {
+            score.stylesheet.lyricsPlacement = LyricsPlacement.Above;
         }
     }
     private _toTextAlign(value: number): TextAlign {
@@ -545,6 +581,16 @@ export class BinaryStylesheet {
         }
 
         binaryStylesheet.addValue('System/ExtendedBarLines', score.stylesheet.extendBarLines, DataType.Boolean);
+        binaryStylesheet.addValue(
+            'System/hideLyrics',
+            score.stylesheet.lyricsPlacement === LyricsPlacement.Hidden,
+            DataType.Boolean
+        );
+        binaryStylesheet.addValue(
+            'System/drawLyricsUpside',
+            score.stylesheet.lyricsPlacement === LyricsPlacement.Above,
+            DataType.Boolean
+        );
 
         const scoreStyle = score.style;
         if (scoreStyle) {
@@ -596,6 +642,15 @@ export class BinaryStylesheet {
                 break;
         }
 
+        switch (score.stylesheet.tuningDisplayMode) {
+            case TuningDisplayMode.Score:
+                binaryStylesheet.addValue('Global/TuningDisplayMode', 2, DataType.Integer);
+                break;
+            case TuningDisplayMode.Staff:
+                binaryStylesheet.addValue('Global/TuningDisplayMode', 0, DataType.Integer);
+                break;
+        }
+        
         const writer = ByteBuffer.withCapacity(128);
         binaryStylesheet.writeTo(writer);
         return writer.toArray();

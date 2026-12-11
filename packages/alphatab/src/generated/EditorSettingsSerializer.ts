@@ -4,47 +4,61 @@
 // the code is regenerated.
 // </auto-generated>
 import { EditorSettings } from "@coderline/alphatab/EditorSettings";
-import { JsonHelper } from "@coderline/alphatab/io/JsonHelper";
+import type { IObjectReader } from "@coderline/alphatab/io/IObjectReader";
+import { RecordFields } from "@coderline/alphatab/io/RecordFields";
+import type { IObjectWriter } from "@coderline/alphatab/io/IObjectWriter";
 /**
  * @internal
  */
 export class EditorSettingsSerializer {
-    public static fromJson(obj: EditorSettings, m: unknown): void {
-        if (!m) {
-            return;
-        }
-        JsonHelper.forEach(m, (v, k) => EditorSettingsSerializer.setProperty(obj, k.toLowerCase(), v));
+    private static readonly _fields: RecordFields = new RecordFields(["enabled", "audiofeedback", "maxundosteps", "fretinputwindow", "maxfret"]);
+    public static read(obj: EditorSettings, reader: IObjectReader): void {
+        reader.readRecord(EditorSettingsSerializer._fields, (id, k, rr) => EditorSettingsSerializer._readField(obj, id, rr, false));
     }
-    public static toJson(obj: EditorSettings | null): Map<string, unknown> | null {
-        if (!obj) {
-            return null;
-        }
-        const o = new Map<string, unknown>();
-        o.set("enabled", obj.enabled);
-        o.set("audiofeedback", obj.audioFeedback);
-        o.set("maxundosteps", obj.maxUndoSteps);
-        o.set("fretinputwindow", obj.fretInputWindow);
-        o.set("maxfret", obj.maxFret);
-        return o;
+    public static readProperty(obj: EditorSettings, property: string, r: IObjectReader, flexible: boolean): boolean {
+        const id = EditorSettingsSerializer._fields.idOf(property);
+        return id >= 0 ? EditorSettingsSerializer._readField(obj, id, r, flexible) : false;
     }
-    public static setProperty(obj: EditorSettings, property: string, v: unknown): boolean {
-        switch (property) {
-            case "enabled":
-                obj.enabled = v! as boolean;
+    private static _readField(obj: EditorSettings, id: number, r: IObjectReader, flexible: boolean): boolean {
+        switch (id) {
+            case 0:
+                obj.enabled = r.readBoolean();
                 return true;
-            case "audiofeedback":
-                obj.audioFeedback = v! as boolean;
+            case 1:
+                obj.audioFeedback = r.readBoolean();
                 return true;
-            case "maxundosteps":
-                obj.maxUndoSteps = v! as number;
+            case 2:
+                obj.maxUndoSteps = r.readNumber();
                 return true;
-            case "fretinputwindow":
-                obj.fretInputWindow = v! as number;
+            case 3:
+                obj.fretInputWindow = r.readNumber();
                 return true;
-            case "maxfret":
-                obj.maxFret = v! as number;
+            case 4:
+                obj.maxFret = r.readNumber();
                 return true;
         }
         return false;
+    }
+    public static readFlexible(obj: EditorSettings, r: IObjectReader): void {
+        r.readRecord(null, (id, k, rr) => id >= 0 ? EditorSettingsSerializer._readField(obj, id, rr, false) : EditorSettingsSerializer.readFlexibleProperty(obj, k.toLowerCase(), rr));
+    }
+    public static readFlexibleProperty(obj: EditorSettings, property: string, r: IObjectReader): boolean {
+        if (EditorSettingsSerializer.readProperty(obj, property, r, true)) {
+            return true;
+        }
+        return false;
+    }
+    public static write(obj: EditorSettings | null | undefined, w: IObjectWriter): void {
+        if (!obj) {
+            w.writeNull();
+            return;
+        }
+        w.startObject(EditorSettingsSerializer._fields);
+        w.booleanField(0, obj.enabled);
+        w.booleanField(1, obj.audioFeedback);
+        w.numberField(2, obj.maxUndoSteps);
+        w.numberField(3, obj.fretInputWindow);
+        w.numberField(4, obj.maxFret);
+        w.endObject();
     }
 }
