@@ -8,6 +8,16 @@ import type { EffectGlyph } from '@coderline/alphatab/rendering/glyphs/EffectGly
 import type { LineBarRenderer } from '@coderline/alphatab/rendering/LineBarRenderer';
 
 /**
+ * The number of a bar counted from `display.firstBarNumber`, `NaN` when the numbering of the score applies.
+ */
+function positionalBarNumber(renderer: BarRendererBase, beat: Beat): number {
+    const masterBar = beat.voice.bar.masterBar;
+    return masterBar.customBarNumberText !== undefined
+        ? Number.NaN
+        : masterBar.index + renderer.settings.display.firstBarNumber;
+}
+
+/**
  * @internal
  */
 export const barNumberEffectInfo: EffectInfo = {
@@ -17,15 +27,17 @@ export const barNumberEffectInfo: EffectInfo = {
     hideOnMultiTrack: false,
     sizingMode: EffectBarGlyphSizing.SingleStartBar,
     shouldCreateGlyph: (renderer: BarRendererBase, beat: Beat): boolean => {
-        return beat.voice.index === 0 && beat.index === 0 && (renderer as LineBarRenderer).hasBarNumber;
+        return (
+            beat.voice.index === 0 &&
+            beat.index === 0 &&
+            (renderer as LineBarRenderer).hasBarNumber &&
+            // bar 0 is the pick-up bar, which shows no number (like in the numbering of the score)
+            positionalBarNumber(renderer, beat) !== 0
+        );
     },
     createNewGlyph: (renderer: BarRendererBase, beat: Beat): EffectGlyph => {
-        const masterBar = beat.voice.bar.masterBar;
-        const firstBarNumber = renderer.settings.display.firstBarNumber;
-        const text =
-            Number.isNaN(firstBarNumber) || masterBar.customBarNumberText !== undefined
-                ? masterBar.barNumberText
-                : (masterBar.index + firstBarNumber).toString();
+        const barNumber = positionalBarNumber(renderer, beat);
+        const text = Number.isNaN(barNumber) ? beat.voice.bar.masterBar.barNumberText : barNumber.toString();
         return new BarNumberGlyph(0, 0, text);
     },
     canExpand: (_from: Beat, _to: Beat): boolean => false,

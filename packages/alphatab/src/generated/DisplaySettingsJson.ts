@@ -136,8 +136,8 @@ export interface DisplaySettingsJson {
      *
      * When set, the bars are numbered by their position instead: the bar at index `i` (0-based) is displayed with
      * the number `firstBarNumber + i`. Set it to `0` for songs starting with an anacrusis (pickup bar), so that the
-     * pickup bar is numbered 0 and the first full bar is numbered 1. A `MasterBar.customBarNumberText` is
-     * still displayed as is.
+     * first full bar is numbered 1; the pickup bar is bar 0, whose number is not displayed. A
+     * `MasterBar.customBarNumberText` is still displayed as is.
      * This setting only affects the displayed bar numbers, not `startBar` which stays 1-based.
      */
     firstBarNumber?: number;

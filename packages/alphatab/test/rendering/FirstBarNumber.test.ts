@@ -6,7 +6,7 @@ import { ScoreRenderer } from '@coderline/alphatab/rendering/ScoreRenderer';
 import { Settings } from '@coderline/alphatab/Settings';
 
 // Covers display.firstBarNumber: the bar at index i is numbered firstBarNumber + i,
-// e.g. 0 for a song starting with an anacrusis (pickup bar).
+// e.g. 0 for a song starting with an anacrusis (pickup bar), whose own number is not displayed.
 describe('FirstBarNumber', () => {
     function renderBarNumbers(configure: (settings: Settings) => void, staff: string = ''): number[] {
         const settings = new Settings();
@@ -67,12 +67,12 @@ describe('FirstBarNumber', () => {
         ).toEqual([10, 11, 12]);
     });
 
-    it('numbers the first bar 0 for an anacrusis', () => {
+    it('numbers from 0 for an anacrusis without displaying the 0', () => {
         expect(
             renderBarNumbers(s => {
                 s.display.firstBarNumber = 0;
             })
-        ).toEqual([0, 1, 2]);
+        ).toEqual([1, 2]);
     });
 
     it('applies to numbered notation', () => {
@@ -80,7 +80,7 @@ describe('FirstBarNumber', () => {
             renderBarNumbers(s => {
                 s.display.firstBarNumber = 0;
             }, '\\staff {numbered}')
-        ).toEqual([0, 1, 2]);
+        ).toEqual([1, 2]);
     });
 
     it('is serialized to the render worker', () => {
