@@ -75,9 +75,14 @@ jobs:
       # peerDependency widened to ^7: upstream requires ^8 but the ozika
       # editor consumes it from Vite 7 (publish-time metadata only, like the
       # rename — re-check when upstream bumps to Vite 9).
+      # alphatab loses its optional peers on the upstream bundler plugins: the
+      # registry metadata of GitHub Packages drops peerDependenciesMeta, so pnpm
+      # takes them as required, and their range (^1.10.0) is not on npm while the
+      # fork runs ahead of the upstream release. The ozika apps use
+      # @ozika-music/alphatab-vite instead.
       - name: Set publish name + registry
         run: |
-          node -e "const fs=require('fs');const f='packages/alphatab/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.name='@ozika-music/alphatab';p.publishConfig={registry:'https://npm.pkg.github.com'};fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
+          node -e "const fs=require('fs');const f='packages/alphatab/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.name='@ozika-music/alphatab';delete p.peerDependencies;delete p.peerDependenciesMeta;p.publishConfig={registry:'https://npm.pkg.github.com'};fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
           node -e "const fs=require('fs');const f='packages/vite/package.json';const p=JSON.parse(fs.readFileSync(f,'utf-8'));p.name='@ozika-music/alphatab-vite';p.publishConfig={registry:'https://npm.pkg.github.com'};p.peerDependencies.vite='^7.3.1 || ^8.0.0';fs.writeFileSync(f,JSON.stringify(p,null,4)+'\n')"
 
       # --tag latest is required: npm refuses to publish a prerelease (-ozika.N)
