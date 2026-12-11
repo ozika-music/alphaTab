@@ -128,6 +128,8 @@ describe('Vite', () => {
                 'serve'
             );
             expect(config.optimizeDeps.exclude, `vite ${major}`).toContain('@coderline/alphatab');
+            // the name this fork is published under
+            expect(config.optimizeDeps.exclude, `vite ${major}`).toContain('@ozika-music/alphatab');
         }
     });
 });

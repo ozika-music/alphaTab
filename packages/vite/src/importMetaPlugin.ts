@@ -59,7 +59,8 @@ export function importMetaUrlPlugin(options: AlphaTabVitePluginOptions): Plugin 
 
         config(_config, env) {
             if (env.command === 'serve') {
-                return { optimizeDeps: { exclude: ['@coderline/alphatab'] } };
+                // the fork is published as @ozika-music/alphatab
+                return { optimizeDeps: { exclude: ['@coderline/alphatab', '@ozika-music/alphatab'] } };
             }
             return;
         },
