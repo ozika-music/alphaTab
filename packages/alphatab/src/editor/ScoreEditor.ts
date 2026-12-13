@@ -160,6 +160,23 @@ export class ScoreEditor<TSettings> {
         }
     }
 
+    /**
+     * Extends the beat range selection from the selection anchor to the given beat
+     * and moves the edit cursor onto it — the programmatic equivalent of Shift+Click,
+     * for host-side input surfaces without a Shift key (e.g. a touch "extend
+     * selection" toggle). Without a selection, the current cursor beat becomes the
+     * anchor. A beat in another staff or voice than the anchor re-anchors the
+     * selection on that beat (selecting across staves or voices is not supported).
+     * Fires {@link cursorChanged} and then {@link selectionChanged}.
+     * @param beat The beat to extend the selection to.
+     */
+    public extendSelectionTo(beat: Beat): void {
+        this._extendSelection(() => {
+            this._cursor.moveToBeat(beat);
+            return true;
+        });
+    }
+
     private _extendSelection(move: () => boolean): void {
         const anchor = this._selectionAnchor ?? this._cursor.beat;
         if (move()) {
@@ -788,11 +805,7 @@ export class ScoreEditor<TSettings> {
             return;
         }
         if (args.shiftKey) {
-            // extend the selection from the current beat/anchor to the clicked one.
-            this._extendSelection(() => {
-                this._cursor.moveToBeat(beat);
-                return true;
-            });
+            this.extendSelectionTo(beat);
             return;
         }
         this.clearSelection();
