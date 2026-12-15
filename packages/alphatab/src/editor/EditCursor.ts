@@ -28,6 +28,10 @@ export class EditCursor {
 
     // the staff (by track and staff index, kept across model reloads) whose
     // standard notation the cursor was placed on; -1 for none.
+    // the note chosen by a click on a staff without strings; another note of
+    // the beat (or another beat) when it is no longer in the cursor beat.
+    private _chosenNote: Note | null = null;
+
     private _notationTrackIndex: number = -1;
     private _notationStaffIndex: number = -1;
 
@@ -81,7 +85,9 @@ export class EditCursor {
 
     /**
      * The note currently under the cursor:
-     * on stringed staves the note on the cursor string, otherwise the first note of the beat.
+     * on stringed staves the note on the cursor string, otherwise the note of
+     * the beat chosen by a click on its head (see {@link chooseNote}), else the
+     * first note of the beat.
      */
     public get note(): Note | null {
         const beat = this.beat;
@@ -91,7 +97,21 @@ export class EditCursor {
         if (beat.voice.bar.staff.isStringed) {
             return beat.getNoteOnString(this.string);
         }
+        const chosen = this._chosenNote;
+        if (chosen && chosen.beat === beat && beat.notes.indexOf(chosen) >= 0) {
+            return chosen;
+        }
         return beat.notes.length > 0 ? beat.notes[0] : null;
+    }
+
+    /**
+     * Makes the given note of the cursor beat the note under the cursor, on a
+     * staff without strings (where the cursor string does not tell the notes of
+     * a chord apart). It stays chosen while it belongs to the cursor beat.
+     * @param note The note to choose, or null for the first note of the beat.
+     */
+    public chooseNote(note: Note | null): void {
+        this._chosenNote = note;
     }
 
     /**

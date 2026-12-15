@@ -80,13 +80,13 @@ describe('ScoreEditorHitTestingTests', () => {
         '\\track "Piano" \\staff {score} C4.4 D4 E4 F4 | G4 A4 B4 C5 \\staff {score} \\clef F4 r.1 | C3.2 D3 ' +
         '\\track "Guitar" \\staff {score tabs} 3.5.4 r 5.1 r | 0.6.1';
 
-    async function createApi(): Promise<AlphaTabApiBase<unknown>> {
+    async function createApi(source: string = tex): Promise<AlphaTabApiBase<unknown>> {
         const settings = new Settings();
         settings.core.engine = 'svg';
         settings.core.includeNoteBounds = true;
         settings.editor.enabled = true;
 
-        const score = ScoreLoader.loadAlphaTex(tex, settings);
+        const score = ScoreLoader.loadAlphaTex(source, settings);
 
         const facade = new TestUiFacade();
         facade.rootContainer.width = 1300;
@@ -94,7 +94,7 @@ describe('ScoreEditorHitTestingTests', () => {
         const rendered = Promise.withResolvers<boolean>();
         api.postRenderFinished.on(() => rendered.resolve(true));
         api.error.on(e => rendered.reject(e));
-        api.renderScore(score, [0, 1]);
+        api.renderScore(score, score.tracks.map(t => t.index));
         await rendered.promise;
         return api;
     }
@@ -547,4 +547,48 @@ describe('ScoreEditorHitTestingTests', () => {
 
         api.destroy();
     });
+
+    it('click-on-a-note-head-of-a-chord-chooses-the-note', async () => {
+        // a chord on a bass staff whose lower note sits far below the staff, on ledger lines.
+        const api = await createApi('\\track "Piano" \\staff {score} \\clef F4 (D3 C1).1 | C3.1');
+        const editor = api.editor!;
+        const beat = beatAt(api, 0, 0, 0, 0);
+        const bounds = beatBounds(api, beat, false);
+        const head = (value: number) => {
+            const found = bounds.notes!.find(n => n.note.realValue === value);
+            expect(found).toBeDefined();
+            return found!;
+        };
+        const centerOf = (b: Bounds) => [b.x + b.w / 2, b.y + b.h / 2] as const;
+        const d3 = head(50);
+        const c1 = head(24);
+        // without a click, the first note of the beat
+        editor.moveCursorToLocation(0, 0, 0, 0, 0);
+        expect(editor.cursor.note?.realValue).toBe(50);
+
+        // the note below the staff
+        click(api, ...centerOf(c1.noteHeadBounds));
+        expect(where(editor.cursor.beat)).toBe('0:0:0:0');
+        expect(editor.cursor.note?.realValue).toBe(c1.note.realValue);
+
+        // beside the heads (top of the staff, D3 sits on its middle line): the chosen note stays
+        click(api, centerX(bounds), bounds.barBounds.firstLineY + 1);
+        expect(editor.cursor.note?.realValue).toBe(c1.note.realValue);
+
+        // the note in the staff
+        click(api, ...centerOf(d3.noteHeadBounds));
+        expect(editor.cursor.note?.realValue).toBe(d3.note.realValue);
+
+        // another beat, then back by the keyboard: the chosen note is no longer in the beat
+        editor.moveCursorToLocation(0, 0, 1, 0, 0);
+        expect(editor.cursor.note!.realValue).toBe(48);
+
+        // Delete removes the chosen note
+        click(api, ...centerOf(c1.noteHeadBounds));
+        editor.removeNoteAtCursor();
+        expect(beat.notes.map(n => n.realValue)).toEqual([50]);
+
+        api.destroy();
+    });
 });
+

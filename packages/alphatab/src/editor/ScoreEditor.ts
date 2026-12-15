@@ -811,9 +811,14 @@ export class ScoreEditor<TSettings> {
             this._cursor.string =
                 staff.tuning.length - ScoreEditor._stringLineIndexAt(beatBounds.barBounds, staff.tuning.length, relY);
         } else {
+            // the note head under the pointer: its string on a staff with
+            // strings, else it becomes the note under the cursor (a click
+            // beside the heads keeps the note chosen before).
             const note = beatBounds.findNoteAtPos(relX, relY);
             if (note && note.isStringed) {
                 this._cursor.string = note.string;
+            } else if (note) {
+                this._cursor.chooseNote(note);
             }
         }
         this._fretInput.reset();
