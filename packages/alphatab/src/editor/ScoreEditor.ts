@@ -37,6 +37,9 @@ import type { IContainer } from '@coderline/alphatab/platform/IContainer';
 import type { IKeyboardEventArgs } from '@coderline/alphatab/platform/IKeyboardEventArgs';
 import type { IMouseEventArgs } from '@coderline/alphatab/platform/IMouseEventArgs';
 import type { RenderHints } from '@coderline/alphatab/rendering/IScoreRenderer';
+import type { BarBounds } from '@coderline/alphatab/rendering/utils/BarBounds';
+import type { BeatBounds } from '@coderline/alphatab/rendering/utils/BeatBounds';
+import type { BoundsLookup } from '@coderline/alphatab/rendering/utils/BoundsLookup';
 
 /**
  * Provides interactive editing of the currently rendered score:
@@ -628,86 +631,46 @@ export class ScoreEditor<TSettings> {
     /**
      * Resolves what a position on the rendered score points at, for host
      * note-input surfaces (ghost note preview, click-to-enter): the beat under
-     * the position plus — on standard staves — the diatonic pitch the vertical
-     * position corresponds to (natural, based on the bar's clef) and the
-     * snapped coordinates of that staff step.
+     * the position, in the rendered staff under the position, plus what the
+     * vertical position corresponds to on that rendering, with the snapped
+     * coordinates of that staff step or string line:
+     * - on a tablature (a staff with strings shown as tablature, alone or below
+     *   its standard notation): {@link StaffHitInfo.isStringed} is true and
+     *   {@link StaffHitInfo.string} is the string line closest to the position;
+     * - on a standard notation staff — including the notation of a staff with
+     *   strings, shown with or without its tablature: the natural diatonic
+     *   pitch {@link StaffHitInfo.midi} (based on the bar's clef), with
+     *   {@link StaffHitInfo.isStringed} false.
+     * A gap placeholder beat (empty voice) under the position yields the
+     * closest non-empty beat of the same bar.
      * @param relX X-position relative to the rendered canvas element.
      * @param relY Y-position relative to the rendered canvas element.
-     * @returns The hit information, or null when no beat is at the position.
+     * @returns The hit information, or null when no (non-empty) beat is at the position
+     * or the staff has no pitch axis (percussion, neutral clef).
      */
     public getStaffPositionAt(relX: number, relY: number): StaffHitInfo | null {
-        const boundsLookup = this._api.renderer.boundsLookup;
-        if (!boundsLookup) {
+        const beatBounds = this._beatBoundsAt(relX, relY);
+        if (!beatBounds || beatBounds.beat.isEmpty) {
             return null;
         }
-        // getBeatAtPos ignores which STAFF the y-position is in (player
-        // semantics) — resolve the per-staff bar ourselves, then the beat.
-        const anyBeat = boundsLookup.getBeatAtPos(relX, relY);
-        if (!anyBeat) {
-            return null;
-        }
-        const anyBounds = boundsLookup.findBeat(anyBeat);
-        if (!anyBounds) {
-            return null;
-        }
-        let staffBar = anyBounds.barBounds;
-        for (const candidate of anyBounds.barBounds.masterBarBounds.bars) {
-            if (relY >= candidate.realBounds.y && relY <= candidate.realBounds.y + candidate.realBounds.h) {
-                staffBar = candidate;
-                break;
-            }
-        }
-        const staffBeatBounds = staffBar.findBeatAtPos(relX);
-        let beat = staffBeatBounds ? staffBeatBounds.beat : anyBeat;
-        if (beat.isEmpty) {
-            // gap placeholder voices have no notation counterpart: retarget
-            // the closest real beat of the bar's other voices.
-            let best: Beat | null = null;
-            let bestDistance = 0;
-            for (const voice of beat.voice.bar.voices) {
-                for (const candidate of voice.beats) {
-                    if (candidate.isEmpty) {
-                        continue;
-                    }
-                    const candidateBounds = boundsLookup.findBeat(candidate);
-                    if (!candidateBounds) {
-                        continue;
-                    }
-                    const distance = Math.abs(candidateBounds.visualBounds.x - relX);
-                    if (!best || distance < bestDistance) {
-                        best = candidate;
-                        bestDistance = distance;
-                    }
-                }
-            }
-            if (!best) {
-                return null;
-            }
-            beat = best;
-        }
-        const beatBounds = boundsLookup.findBeat(beat);
-        if (!beatBounds) {
-            return null;
-        }
-
+        const beat = beatBounds.beat;
         const staff = beat.voice.bar.staff;
         const bounds = beatBounds.barBounds;
+        const hit = new StaffHitInfo();
+        hit.beat = beat;
+        hit.snapX = beatBounds.visualBounds.x;
+
+        if (staff.isStringed && ScoreEditor._isTablature(bounds)) {
+            const lineIndex = ScoreEditor._stringLineIndexAt(bounds, staff.tuning.length, relY);
+            hit.isStringed = true;
+            hit.string = staff.tuning.length - lineIndex;
+            hit.snapY = ScoreEditor._stringLineY(bounds, staff.tuning.length, lineIndex);
+            return hit;
+        }
+
         // the content-independent staff line box; visual bounds as fallback.
         const lineTop = bounds.firstLineY >= 0 ? bounds.firstLineY : bounds.visualBounds.y;
         const lineBottom = bounds.lastLineY >= 0 ? bounds.lastLineY : bounds.visualBounds.y + bounds.visualBounds.h;
-        const hit = new StaffHitInfo();
-        hit.beat = beat;
-        hit.isStringed = staff.isStringed;
-        hit.snapX = beatBounds.visualBounds.x;
-
-        if (staff.isStringed) {
-            const stringCount = staff.tuning.length;
-            const lineHeight = (lineBottom - lineTop) / (stringCount - 1);
-            const lineIndex = Math.max(0, Math.min(stringCount - 1, Math.round((relY - lineTop) / lineHeight)));
-            hit.string = stringCount - lineIndex;
-            hit.snapY = lineTop + lineIndex * lineHeight;
-            return hit;
-        }
 
         // the top staff line's diatonic reference note per clef.
         let topStep: number; // 0 = C, 1 = D … 6 = B
@@ -794,24 +757,26 @@ export class ScoreEditor<TSettings> {
         if (!args.isLeftMouseButton) {
             return;
         }
-        const boundsLookup = this._api.renderer.boundsLookup;
-        if (!boundsLookup) {
-            return;
-        }
         const relX = args.getX(this._api.canvasElement);
         const relY = args.getY(this._api.canvasElement);
-        const beat = boundsLookup.getBeatAtPos(relX, relY);
-        if (!beat) {
+        const beatBounds = this._beatBoundsAt(relX, relY);
+        if (!beatBounds) {
             return;
         }
+        const beat = beatBounds.beat;
         if (args.shiftKey) {
             this.extendSelectionTo(beat);
             return;
         }
         this.clearSelection();
         this._cursor.moveToBeat(beat);
-        if (this._api.settings.core.includeNoteBounds) {
-            const note = boundsLookup.getNoteAtPos(beat, relX, relY);
+        const staff = beat.voice.bar.staff;
+        if (staff.isStringed && ScoreEditor._isTablature(beatBounds.barBounds)) {
+            // the string line under the pointer, with or without a note on it.
+            this._cursor.string =
+                staff.tuning.length - ScoreEditor._stringLineIndexAt(beatBounds.barBounds, staff.tuning.length, relY);
+        } else {
+            const note = beatBounds.findNoteAtPos(relX, relY);
             if (note && note.isStringed) {
                 this._cursor.string = note.string;
             }
@@ -819,6 +784,112 @@ export class ScoreEditor<TSettings> {
         this._fretInput.reset();
         (this.cursorChanged as EventEmitterOfT<EditCursor>).trigger(this._cursor);
         this._placeEditCursor();
+    }
+
+    /**
+     * The bounds of the beat under the position, in the rendered staff under the
+     * position (y-aware, see {@link BoundsLookup.getBeatBoundsAtPos}). A gap
+     * placeholder beat (empty voice) yields the closest non-empty beat of the
+     * same rendered bar, if there is one.
+     */
+    private _beatBoundsAt(relX: number, relY: number): BeatBounds | null {
+        const boundsLookup = this._api.renderer.boundsLookup;
+        if (!boundsLookup) {
+            return null;
+        }
+        const hit = boundsLookup.getBeatBoundsAtPos(relX, relY);
+        if (!hit || !hit.beat.isEmpty) {
+            return hit;
+        }
+        let best: BeatBounds | null = null;
+        let bestDistance = 0;
+        for (const candidate of hit.barBounds.beats) {
+            if (candidate.beat.isEmpty) {
+                continue;
+            }
+            const distance = Math.abs(candidate.visualBounds.x - relX);
+            if (!best || distance < bestDistance) {
+                best = candidate;
+                bestDistance = distance;
+            }
+        }
+        return best ?? hit;
+    }
+
+    /**
+     * The bounds the edit cursor is drawn on: for a staff with strings, its
+     * tablature rendering if it is shown; else the first rendering of the beat.
+     */
+    private static _editBeatBounds(boundsLookup: BoundsLookup, beat: Beat): BeatBounds | null {
+        const all = boundsLookup.findBeats(beat);
+        if (!all || all.length === 0) {
+            return null;
+        }
+        if (beat.voice.bar.staff.isStringed) {
+            for (const bounds of all) {
+                if (ScoreEditor._isTablature(bounds.barBounds)) {
+                    return bounds;
+                }
+            }
+        }
+        return all[0];
+    }
+
+    /**
+     * Whether the bar bounds are the tablature rendering of a staff with strings.
+     */
+    private static _isTablature(bounds: BarBounds): boolean {
+        if (bounds.isTablature) {
+            return true;
+        }
+        if (bounds.firstLineY >= 0) {
+            // recorded by the renderer: not a tablature.
+            return false;
+        }
+        // bounds decoded from a worker carry neither the staff lines nor the
+        // tablature flag: the tablature is the last rendering of its staff.
+        const staff = bounds.bar.staff;
+        if (!staff.isStringed || !staff.showTablature) {
+            return false;
+        }
+        let last: BarBounds | null = null;
+        for (const candidate of bounds.masterBarBounds.bars) {
+            if (candidate.bar === bounds.bar) {
+                last = candidate;
+            }
+        }
+        return last === bounds;
+    }
+
+    /**
+     * The index (0 = top line = highest string) of the tablature string line
+     * closest to the Y-position.
+     */
+    private static _stringLineIndexAt(bounds: BarBounds, stringCount: number, relY: number): number {
+        if (stringCount < 2) {
+            return 0;
+        }
+        const lineTop = ScoreEditor._stringLineY(bounds, stringCount, 0);
+        const lineHeight = ScoreEditor._stringLineHeight(bounds, stringCount);
+        return Math.max(0, Math.min(stringCount - 1, Math.round((relY - lineTop) / lineHeight)));
+    }
+
+    /**
+     * The Y-position of a tablature string line (0 = top line), from the
+     * content-independent staff line box, else approximated within the visual bounds.
+     */
+    private static _stringLineY(bounds: BarBounds, stringCount: number, lineIndex: number): number {
+        const lineTop = bounds.firstLineY >= 0 ? bounds.firstLineY : bounds.visualBounds.y;
+        return lineTop + lineIndex * ScoreEditor._stringLineHeight(bounds, stringCount);
+    }
+
+    private static _stringLineHeight(bounds: BarBounds, stringCount: number): number {
+        if (stringCount < 2) {
+            return bounds.visualBounds.h;
+        }
+        const lineTop = bounds.firstLineY >= 0 ? bounds.firstLineY : bounds.visualBounds.y;
+        const lineBottom = bounds.lastLineY >= 0 ? bounds.lastLineY : bounds.visualBounds.y + bounds.visualBounds.h;
+        return (lineBottom - lineTop) / (stringCount - 1);
     }
 
     private _onKeyDown(args: IKeyboardEventArgs): void {
@@ -1185,14 +1256,15 @@ export class ScoreEditor<TSettings> {
             editCursor.setBounds(-100, -100, 0, 0);
             return;
         }
-        const beatBounds = boundsLookup.findBeat(beat);
+        const beatBounds = ScoreEditor._editBeatBounds(boundsLookup, beat);
         if (!beatBounds) {
             editCursor.setBounds(-100, -100, 0, 0);
             return;
         }
 
         const staff = beat.voice.bar.staff;
-        const barVisualBounds = beatBounds.barBounds.visualBounds;
+        const barBounds = beatBounds.barBounds;
+        const barVisualBounds = barBounds.visualBounds;
         if (staff.isStringed) {
             const note = beat.getNoteOnString(this._cursor.string);
             if (note && beatBounds.notes) {
@@ -1208,10 +1280,21 @@ export class ScoreEditor<TSettings> {
                     }
                 }
             }
-            // approximate the string line position within the bar bounds.
             const stringCount = staff.tuning.length;
+            const lineIndex = Math.max(0, Math.min(stringCount - 1, stringCount - this._cursor.string));
+            if (ScoreEditor._isTablature(barBounds)) {
+                // a box centered on the string line of the tablature.
+                const lineHeight = ScoreEditor._stringLineHeight(barBounds, stringCount);
+                editCursor.setBounds(
+                    beatBounds.visualBounds.x - 2,
+                    ScoreEditor._stringLineY(barBounds, stringCount, lineIndex) - lineHeight / 2,
+                    beatBounds.visualBounds.w + 4,
+                    lineHeight
+                );
+                return;
+            }
+            // no tablature shown: approximate the string line position within the bar bounds.
             const lineHeight = barVisualBounds.h / stringCount;
-            const lineIndex = stringCount - this._cursor.string;
             editCursor.setBounds(
                 beatBounds.visualBounds.x - 2,
                 barVisualBounds.y + lineIndex * lineHeight,

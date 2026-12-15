@@ -32,6 +32,14 @@ export class BarBounds {
     public lastLineY: number = -1;
 
     /**
+     * Whether these bounds are the tablature rendering of the bar. A staff shown as
+     * standard notation and tablature has two bar bounds for the same {@link bar}, the
+     * tablature below. Not part of the worker wire format: bounds decoded from a worker
+     * keep it false (like {@link firstLineY} and {@link lastLineY}).
+     */
+    public isTablature: boolean = false;
+
+    /**
      * Gets or sets the actual bounds of the elements in this bar including whitespace areas.
      */
     public realBounds!: Bounds;

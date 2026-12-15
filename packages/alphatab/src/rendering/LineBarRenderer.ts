@@ -63,6 +63,13 @@ export abstract class LineBarRenderer extends BarRendererBase {
     public abstract get drawnLineCount(): number;
 
     /**
+     * Whether this renderer draws a tablature (one line per string), recorded in the bounds lookup.
+     */
+    public get isTablature(): boolean {
+        return false;
+    }
+
+    /**
      * The lines one staff row spans. Staff-sized glyphs (header bar lines, repeat dots, dead-slapped crosses) are
      * laid out in the first row, so they do not depend on the height of renderers with several rows.
      */
@@ -143,7 +150,8 @@ export abstract class LineBarRenderer extends BarRendererBase {
             const scale = this.settings.display.scale;
             writer.setBarStaffLines(
                 (y + this.getLineY(0)) * scale,
-                (y + this.getLineY(this.drawnLineCount - 1)) * scale
+                (y + this.getLineY(this.drawnLineCount - 1)) * scale,
+                this.isTablature
             );
         }
     }

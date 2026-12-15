@@ -82,6 +82,31 @@ export class MasterBarBounds {
     }
 
     /**
+     * Tries to find the bar (one rendered staff of this master bar) at the given Y-position.
+     * Unlike {@link findBeatAtPos} this respects which staff the position is in.
+     * @param y The absolute Y-position.
+     * @returns The bar whose bounds span the given Y-position, else the vertically closest one,
+     * or null if this master bar has no bars.
+     */
+    public findBarAtY(y: number): BarBounds | null {
+        let best: BarBounds | null = null;
+        let bestDistance = 0;
+        for (const bar of this.bars) {
+            const top = bar.realBounds.y;
+            const bottom = top + bar.realBounds.h;
+            if (y >= top && y <= bottom) {
+                return bar;
+            }
+            const distance = y < top ? top - y : y - bottom;
+            if (!best || distance < bestDistance) {
+                best = bar;
+                bestDistance = distance;
+            }
+        }
+        return best;
+    }
+
+    /**
      * Finishes the lookup object and optimizes itself for fast access.
      */
     public finish(scale: number = 1): void {

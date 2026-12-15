@@ -344,18 +344,56 @@ export class BoundsLookup {
      * @returns The beat found at the given position or null if no beat could be found.
      */
     public getBeatAtPos(x: number, y: number): Beat | null {
+        const staffSystem = this._findStaffSystemAtPos(y);
+        if (!staffSystem) {
+            return null;
+        }
+        //
+        // Find the matching bar in the row
+        const bar: MasterBarBounds | null = staffSystem.findBarAtPos(x);
+        if (bar) {
+            return bar.findBeatAtPos(x);
+        }
+        return null;
+    }
+
+    /**
+     * Tries to find the bounds of the beat at the given absolute position, in the rendered staff
+     * under the position: unlike {@link getBeatAtPos}, which only uses the Y-position to find the
+     * staff system and then takes the closest beat of all staves, the Y-position also selects the
+     * staff (and the rendering of a staff shown as notation and tablature, see
+     * {@link BarBounds.isTablature}). A position between two staves resolves to the closest one.
+     * @param x The absolute X-position of the beat to find.
+     * @param y The absolute Y-position of the beat to find.
+     * @returns The bounds of the beat found at the given position or null if no beat could be found.
+     */
+    public getBeatBoundsAtPos(x: number, y: number): BeatBounds | null {
+        const staffSystem = this._findStaffSystemAtPos(y);
+        if (!staffSystem) {
+            return null;
+        }
+        const masterBar = staffSystem.findBarAtPos(x);
+        if (!masterBar) {
+            return null;
+        }
+        const bar = masterBar.findBarAtY(y);
+        if (!bar) {
+            return null;
+        }
+        return bar.findBeatAtPos(x);
+    }
+
+    private _findStaffSystemAtPos(y: number): StaffSystemBounds | null {
         //
         // find a bar which matches in y-axis
         let bottom: number = 0;
         let top: number = this.staffSystems.length - 1;
-        let staffSystemIndex: number = -1;
         while (bottom <= top) {
             const middle: number = ((top + bottom) / 2) | 0;
             const system: StaffSystemBounds = this.staffSystems[middle];
             // found?
             if (y >= system.realBounds.y && y <= system.realBounds.y + system.realBounds.h) {
-                staffSystemIndex = middle;
-                break;
+                return system;
             }
             // search in lower half
             if (y < system.realBounds.y) {
@@ -365,16 +403,6 @@ export class BoundsLookup {
             }
         }
         // no bar found
-        if (staffSystemIndex === -1) {
-            return null;
-        }
-        //
-        // Find the matching bar in the row
-        const staffSystem: StaffSystemBounds = this.staffSystems[staffSystemIndex];
-        const bar: MasterBarBounds | null = staffSystem.findBarAtPos(x);
-        if (bar) {
-            return bar.findBeatAtPos(x);
-        }
         return null;
     }
 

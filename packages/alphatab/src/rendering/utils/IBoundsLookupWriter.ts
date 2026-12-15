@@ -78,8 +78,9 @@ export interface IBoundsLookupWriter {
 
     /**
      * Sets the content-independent staff line box (first and last line y) of the current bar.
+     * @param isTablature Whether the current bar is the tablature rendering of its staff.
      */
-    setBarStaffLines(firstLineY: number, lastLineY: number): void;
+    setBarStaffLines(firstLineY: number, lastLineY: number, isTablature: boolean): void;
 
     endBar(): void;
 

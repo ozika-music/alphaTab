@@ -130,6 +130,10 @@ export class TabBarRenderer extends LineBarRenderer {
         return this.bar.staff.tuning.length;
     }
 
+    public override get isTablature(): boolean {
+        return true;
+    }
+
     public get rhythmMode() {
         let mode = this.settings.notation.rhythmMode;
         if (mode === TabRhythmMode.Automatic) {
