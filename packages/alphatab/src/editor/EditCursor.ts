@@ -26,6 +26,45 @@ export class EditCursor {
      */
     public noteValue: number = 60;
 
+    // the staff (by track and staff index, kept across model reloads) whose
+    // standard notation the cursor was placed on; -1 for none.
+    private _notationTrackIndex: number = -1;
+    private _notationStaffIndex: number = -1;
+
+    /**
+     * Whether the cursor is on the tablature of its staff: always on a staff
+     * shown as tablature only, never on a staff without tablature. On a staff
+     * shown as standard notation and tablature, the rendering last placed by
+     * the editor (click, {@link ScoreEditor.moveCursorToLocation}), kept by the
+     * navigation within the staff; the tablature by default.
+     */
+    public get onTablature(): boolean {
+        const staff = this.staff;
+        if (!staff || !staff.isStringed || !staff.showTablature) {
+            return false;
+        }
+        if (!staff.showStandardNotation) {
+            return true;
+        }
+        return !(this._notationTrackIndex === staff.track.index && this._notationStaffIndex === staff.index);
+    }
+
+    /**
+     * Places the cursor on the tablature or on the standard notation of its
+     * current staff (only meaningful on a staff shown as both).
+     * @internal
+     */
+    public setOnTablature(onTablature: boolean): void {
+        const staff = this.staff;
+        if (onTablature || !staff) {
+            this._notationTrackIndex = -1;
+            this._notationStaffIndex = -1;
+        } else {
+            this._notationTrackIndex = staff.track.index;
+            this._notationStaffIndex = staff.index;
+        }
+    }
+
     /**
      * The staff the cursor is currently in.
      */

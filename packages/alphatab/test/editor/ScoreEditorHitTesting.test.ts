@@ -4,6 +4,7 @@ import { ScoreLoader } from '@coderline/alphatab/importer/ScoreLoader';
 import type { Beat } from '@coderline/alphatab/model/Beat';
 import { Cursors } from '@coderline/alphatab/platform/Cursors';
 import type { IContainer } from '@coderline/alphatab/platform/IContainer';
+import type { IKeyboardEventArgs } from '@coderline/alphatab/platform/IKeyboardEventArgs';
 import type { IMouseEventArgs } from '@coderline/alphatab/platform/IMouseEventArgs';
 import type { ScoreRenderer } from '@coderline/alphatab/rendering/ScoreRenderer';
 import type { ScoreRendererWrapper } from '@coderline/alphatab/rendering/ScoreRendererWrapper';
@@ -37,6 +38,23 @@ class TestMouseEventArgs implements IMouseEventArgs {
 
     public getY(_relativeTo: IContainer): number {
         return this._y;
+    }
+
+    public preventDefault(): void {}
+}
+
+/**
+ * @internal
+ */
+class TestKeyboardEventArgs implements IKeyboardEventArgs {
+    public readonly key: string;
+    public readonly ctrlKey: boolean = false;
+    public readonly metaKey: boolean = false;
+    public readonly shiftKey: boolean = false;
+    public readonly altKey: boolean = false;
+
+    public constructor(key: string) {
+        this.key = key;
     }
 
     public preventDefault(): void {}
@@ -345,6 +363,187 @@ describe('ScoreEditorHitTestingTests', () => {
         expect(onTab.string).toBeGreaterThan(0);
         const onNotation = editor.getStaffPositionAt(notationPoint[0], notationPoint[1])!;
         expect(onNotation.isStringed).toBe(false);
+
+        api.destroy();
+    });
+
+    function pressKey(api: AlphaTabApiBase<unknown>, key: string): void {
+        (api.container.keyDown as EventEmitterOfT<IKeyboardEventArgs>).trigger(new TestKeyboardEventArgs(key));
+    }
+
+    /** The bar-height box a standard staff draws around the beat. */
+    function staffBox(bounds: BeatBounds): Bounds {
+        const bar = bounds.barBounds.visualBounds;
+        return new Bounds(bounds.visualBounds.x - 2, bar.y, bounds.visualBounds.w + 4, bar.h);
+    }
+
+    /** Whether the edit cursor box is centered within the staff lines of the bar bounds. */
+    function within(cursor: Bounds, bar: BarBounds): boolean {
+        const center = cursor.y + cursor.h / 2;
+        return center >= bar.firstLineY - 1 && center <= bar.lastLineY + 1;
+    }
+
+    it('edit-cursor-follows-the-clicked-rendering-of-a-double-staff', async () => {
+        const api = await createApi();
+        const editor = api.editor!;
+        const editCursor = attachEditCursor(api);
+
+        // default: the tablature.
+        editor.moveCursorToLocation(1, 0, 0, 0, 1);
+        expect(editor.cursor.onTablature).toBe(true);
+
+        // a click on the notation of the rest: the cursor is drawn on the notation, like a standard staff.
+        const notationRest = beatBounds(api, beatAt(api, 1, 0, 0, 1), false);
+        click(api, centerX(notationRest), notationRest.barBounds.firstLineY + 1);
+        expect(where(editor.cursor.beat)).toBe('1:0:0:1');
+        expect(editor.cursor.onTablature).toBe(false);
+        expect(editCursor.bounds).toEqual(staffBox(notationRest));
+
+        // a click on the note head of the notation: still the bar-height box of the notation.
+        const notationNote = beatBounds(api, beatAt(api, 1, 0, 0, 0), false);
+        const head = notationNote.notes![0].noteHeadBounds;
+        click(api, head.x + head.w / 2, head.y + head.h / 2);
+        expect(editor.cursor.string).toBe(2);
+        expect(editor.cursor.onTablature).toBe(false);
+        expect(editCursor.bounds).toEqual(staffBox(notationNote));
+
+        // a click on the tablature: back to the string box / fret frame.
+        const tabNote = beatBounds(api, beatAt(api, 1, 0, 0, 0), true);
+        click(api, centerX(tabNote), stringLineY(tabNote.barBounds, 6, 2));
+        expect(editor.cursor.onTablature).toBe(true);
+        const fret = tabNote.notes![0].noteHeadBounds;
+        expect(editCursor.bounds).toEqual(new Bounds(fret.x - 2, fret.y - 2, fret.w + 4, fret.h + 4));
+
+        // a shift+click on the notation extends the selection without changing the rendering.
+        click(api, centerX(notationRest), notationRest.barBounds.firstLineY + 1, true);
+        expect(where(editor.cursor.beat)).toBe('1:0:0:1');
+        expect(editor.cursor.onTablature).toBe(true);
+        expect(within(editCursor.bounds, beatBounds(api, beatAt(api, 1, 0, 0, 1), true).barBounds)).toBe(true);
+
+        // staves with a single rendering are not affected.
+        const pianoRest = beatBounds(api, beatAt(api, 0, 1, 0, 0), false);
+        click(api, centerX(pianoRest), centerY(pianoRest.barBounds));
+        expect(editor.cursor.onTablature).toBe(false);
+        expect(editCursor.bounds).toEqual(staffBox(pianoRest));
+
+        api.destroy();
+    });
+
+    it('navigation-keeps-the-rendering-of-the-cursor', async () => {
+        const api = await createApi();
+        const editor = api.editor!;
+        const editCursor = attachEditCursor(api);
+
+        const notationNote = beatBounds(api, beatAt(api, 1, 0, 0, 0), false);
+        click(api, centerX(notationNote), notationNote.barBounds.firstLineY + 1);
+        expect(editor.cursor.onTablature).toBe(false);
+
+        pressKey(api, 'ArrowRight');
+        expect(where(editor.cursor.beat)).toBe('1:0:0:1');
+        expect(editor.cursor.onTablature).toBe(false);
+        expect(editCursor.bounds).toEqual(staffBox(beatBounds(api, beatAt(api, 1, 0, 0, 1), false)));
+
+        editor.moveCursorNextBeat();
+        expect(where(editor.cursor.beat)).toBe('1:0:0:2');
+        expect(editor.cursor.onTablature).toBe(false);
+        expect(editCursor.bounds).toEqual(staffBox(beatBounds(api, beatAt(api, 1, 0, 0, 2), false)));
+
+        // across the bar line
+        pressKey(api, 'ArrowRight');
+        pressKey(api, 'ArrowRight');
+        expect(where(editor.cursor.beat)).toBe('1:0:1:0');
+        expect(editor.cursor.onTablature).toBe(false);
+
+        api.destroy();
+    });
+
+    it('move-cursor-to-location-keeps-or-sets-the-rendering', async () => {
+        const api = await createApi();
+        const editor = api.editor!;
+        const editCursor = attachEditCursor(api);
+
+        // explicit notation
+        editor.moveCursorToLocation(1, 0, 0, 0, 1, 0, false);
+        expect(editor.cursor.onTablature).toBe(false);
+        expect(editCursor.bounds).toEqual(staffBox(beatBounds(api, beatAt(api, 1, 0, 0, 1), false)));
+
+        // same staff without the parameter: kept
+        editor.moveCursorToLocation(1, 0, 0, 0, 2);
+        expect(editor.cursor.onTablature).toBe(false);
+        expect(editCursor.bounds).toEqual(staffBox(beatBounds(api, beatAt(api, 1, 0, 0, 2), false)));
+
+        // explicit tablature
+        editor.moveCursorToLocation(1, 0, 0, 0, 2, 0, true);
+        expect(editor.cursor.onTablature).toBe(true);
+        expect(within(editCursor.bounds, beatBounds(api, beatAt(api, 1, 0, 0, 2), true).barBounds)).toBe(true);
+
+        // another staff and back without the parameter: the default (tablature)
+        editor.moveCursorToLocation(1, 0, 0, 0, 2, 0, false);
+        editor.moveCursorToLocation(0, 0, 0, 0, 0);
+        expect(editor.cursor.onTablature).toBe(false);
+        editor.moveCursorToLocation(1, 0, 0, 0, 0);
+        expect(editor.cursor.onTablature).toBe(true);
+
+        // the parameter is ignored on a staff without tablature
+        editor.moveCursorToLocation(0, 1, 0, 0, 0, 0, true);
+        expect(editor.cursor.onTablature).toBe(false);
+
+        api.destroy();
+    });
+
+    it('pitch-from-notation-takes-the-lowest-fret', async () => {
+        const api = await createApi();
+        const editor = api.editor!;
+        const staff = api.score!.tracks[1].staves[0];
+        // written value sounding as C4 (midi 60): E2 string 20, A2 15, D3 10, G3 5, B3 1, E4 none.
+        const c4 = 60 - staff.displayTranspositionPitch;
+
+        editor.moveCursorToLocation(1, 0, 0, 0, 1, 1, false);
+        editor.setPitchAtCursor(c4);
+        const notes = beatAt(api, 1, 0, 0, 1).notes;
+        expect(notes.map(n => `${n.string}/${n.fret}`)).toEqual(['5/1']);
+        expect(editor.cursor.string).toBe(5);
+        expect(editor.cursor.onTablature).toBe(false);
+
+        api.destroy();
+    });
+
+    it('pitch-from-tablature-tries-the-cursor-string-first', async () => {
+        const api = await createApi();
+        const editor = api.editor!;
+        const staff = api.score!.tracks[1].staves[0];
+        const c4 = 60 - staff.displayTranspositionPitch;
+
+        editor.moveCursorToLocation(1, 0, 0, 0, 1, 1, true);
+        editor.setPitchAtCursor(c4);
+        const notes = beatAt(api, 1, 0, 0, 1).notes;
+        expect(notes.map(n => `${n.string}/${n.fret}`)).toEqual(['1/20']);
+        expect(editor.cursor.string).toBe(1);
+
+        api.destroy();
+    });
+
+    it('arrow-up-down-repitch-on-notation-and-change-string-on-tablature', async () => {
+        const api = await createApi();
+        const editor = api.editor!;
+        const note = beatAt(api, 1, 0, 0, 0).notes[0];
+        expect(`${note.string}/${note.fret}`).toBe('2/3');
+
+        // notation: a semitone up/down on the note under the cursor, string kept.
+        editor.moveCursorToLocation(1, 0, 0, 0, 0, 2, false);
+        pressKey(api, 'ArrowUp');
+        expect(`${note.string}/${note.fret}`).toBe('2/4');
+        expect(editor.cursor.string).toBe(2);
+        pressKey(api, 'ArrowDown');
+        pressKey(api, 'ArrowDown');
+        expect(`${note.string}/${note.fret}`).toBe('2/2');
+        expect(editor.cursor.string).toBe(2);
+
+        // tablature: the cursor changes string, the note stays.
+        editor.moveCursorToLocation(1, 0, 0, 0, 0, 2, true);
+        pressKey(api, 'ArrowUp');
+        expect(`${note.string}/${note.fret}`).toBe('2/2');
+        expect(editor.cursor.string).toBe(3);
 
         api.destroy();
     });

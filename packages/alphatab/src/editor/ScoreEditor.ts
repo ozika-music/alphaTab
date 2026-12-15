@@ -268,8 +268,12 @@ export class ScoreEditor<TSettings> {
 
     /**
      * Enters a note of the given pitch at the cursor position.
-     * On stringed staves the pitch is translated to a string/fret combination,
-     * on other staves the pitch is stored as octave/tone.
+     * On stringed staves the pitch is translated to a string/fret combination
+     * and the cursor moves to that string: on the tablature
+     * ({@link EditCursor.onTablature}) the cursor string first, else the first
+     * string that can play it; from the standard notation the string giving
+     * the lowest fret (on a tie, the highest string). On other staves the
+     * pitch is stored as octave/tone.
      * @param noteValue The WRITTEN midi value of the note to enter (what
      * appears on the staff — the staff's display transposition, e.g. a
      * piccolo's octave, is applied internally for storage).
@@ -288,13 +292,27 @@ export class ScoreEditor<TSettings> {
         if (staff.isStringed) {
             const maxFret = this._api.settings.editor.maxFret;
             let noteString = this._cursor.string;
-            let fret = EditModelHelpers.fretForValue(staff, noteString, storedValue, maxFret);
-            if (fret === -1) {
-                for (let s = 1; s <= staff.tuning.length; s++) {
-                    fret = EditModelHelpers.fretForValue(staff, s, storedValue, maxFret);
-                    if (fret !== -1) {
+            let fret = -1;
+            if (this._cursor.onTablature) {
+                // on the tablature the string the cursor is on comes first.
+                fret = EditModelHelpers.fretForValue(staff, noteString, storedValue, maxFret);
+                if (fret === -1) {
+                    for (let s = 1; s <= staff.tuning.length; s++) {
+                        fret = EditModelHelpers.fretForValue(staff, s, storedValue, maxFret);
+                        if (fret !== -1) {
+                            noteString = s;
+                            break;
+                        }
+                    }
+                }
+            } else {
+                // from the standard notation the string giving the lowest fret
+                // (on a tie, the highest string).
+                for (let s = staff.tuning.length; s >= 1; s--) {
+                    const candidate = EditModelHelpers.fretForValue(staff, s, storedValue, maxFret);
+                    if (candidate !== -1 && (fret === -1 || candidate < fret)) {
+                        fret = candidate;
                         noteString = s;
-                        break;
                     }
                 }
             }
@@ -592,6 +610,10 @@ export class ScoreEditor<TSettings> {
      * index to the current score shape. Intended for host applications
      * re-anchoring the cursor after replacing the score (e.g. an external
      * model reload).
+     * @param noteString The string to place the cursor on (stringed staves), 0 to keep the current one.
+     * @param onTablature On a staff shown as standard notation and tablature, the rendering to place the
+     * cursor on (see {@link EditCursor.onTablature}). Null keeps the current rendering when the target staff
+     * is the cursor's current staff, else places the cursor on the tablature (the default).
      */
     public moveCursorToLocation(
         trackIndex: number,
@@ -599,7 +621,8 @@ export class ScoreEditor<TSettings> {
         barIndex: number,
         voiceIndex: number,
         beatIndex: number,
-        noteString: number = 0
+        noteString: number = 0,
+        onTablature: boolean | null = null
     ): void {
         const score = this._api.score;
         if (!score || score.tracks.length === 0) {
@@ -619,7 +642,17 @@ export class ScoreEditor<TSettings> {
         if (voice.beats.length === 0) {
             return;
         }
+        const previousStaff = this._cursor.staff;
+        const sameStaff =
+            previousStaff !== null &&
+            previousStaff.track.index === staff.track.index &&
+            previousStaff.index === staff.index;
         this._cursor.moveToBeat(voice.beats[clamp(beatIndex, voice.beats.length)]);
+        if (onTablature !== null) {
+            this._cursor.setOnTablature(onTablature);
+        } else if (!sameStaff) {
+            this._cursor.setOnTablature(true);
+        }
         if (noteString > 0 && staff.isStringed) {
             this._cursor.string = Math.max(1, Math.min(noteString, staff.tuning.length));
         }
@@ -771,7 +804,9 @@ export class ScoreEditor<TSettings> {
         this.clearSelection();
         this._cursor.moveToBeat(beat);
         const staff = beat.voice.bar.staff;
-        if (staff.isStringed && ScoreEditor._isTablature(beatBounds.barBounds)) {
+        const onTablature = staff.isStringed && ScoreEditor._isTablature(beatBounds.barBounds);
+        this._cursor.setOnTablature(onTablature);
+        if (onTablature) {
             // the string line under the pointer, with or without a note on it.
             this._cursor.string =
                 staff.tuning.length - ScoreEditor._stringLineIndexAt(beatBounds.barBounds, staff.tuning.length, relY);
@@ -818,16 +853,18 @@ export class ScoreEditor<TSettings> {
 
     /**
      * The bounds the edit cursor is drawn on: for a staff with strings, its
-     * tablature rendering if it is shown; else the first rendering of the beat.
+     * tablature rendering when the cursor is on the tablature
+     * ({@link EditCursor.onTablature}), else its first other rendering; for
+     * other staves the first rendering of the beat.
      */
-    private static _editBeatBounds(boundsLookup: BoundsLookup, beat: Beat): BeatBounds | null {
+    private static _editBeatBounds(boundsLookup: BoundsLookup, beat: Beat, onTablature: boolean): BeatBounds | null {
         const all = boundsLookup.findBeats(beat);
         if (!all || all.length === 0) {
             return null;
         }
         if (beat.voice.bar.staff.isStringed) {
             for (const bounds of all) {
-                if (ScoreEditor._isTablature(bounds.barBounds)) {
+                if (ScoreEditor._isTablature(bounds.barBounds) === onTablature) {
                     return bounds;
                 }
             }
@@ -980,7 +1017,10 @@ export class ScoreEditor<TSettings> {
                 args.preventDefault();
                 return;
             case 'ArrowUp':
-                if (this._cursor.staff!.isStringed) {
+                if (
+                    this._cursor.onTablature ||
+                    (this._cursor.staff!.isStringed && !this._cursor.staff!.showTablature)
+                ) {
                     this._moveCursor(() => this._cursor.moveStringUp());
                 } else {
                     this._repitchCursorNote(1);
@@ -988,7 +1028,10 @@ export class ScoreEditor<TSettings> {
                 args.preventDefault();
                 return;
             case 'ArrowDown':
-                if (this._cursor.staff!.isStringed) {
+                if (
+                    this._cursor.onTablature ||
+                    (this._cursor.staff!.isStringed && !this._cursor.staff!.showTablature)
+                ) {
                     this._moveCursor(() => this._cursor.moveStringDown());
                 } else {
                     this._repitchCursorNote(-1);
@@ -1135,11 +1178,28 @@ export class ScoreEditor<TSettings> {
     /**
      * On standard staves the arrow keys repitch the note under the cursor by
      * the given semitones (MuseScore behavior); without a note they adjust
-     * the insertion pitch instead.
+     * the insertion pitch instead. On the standard notation of a staff also
+     * shown as tablature, the note under the cursor (on the cursor string)
+     * moves by a fret on its string.
      */
     private _repitchCursorNote(semitones: number): void {
         const note = this._cursor.note;
-        if (note) {
+        if (note && note.isStringed) {
+            // the standard notation of a staff with strings: the next fret on
+            // the same string, unchanged beyond the fret range.
+            const staff = note.beat.voice.bar.staff;
+            const fret = note.fret + semitones;
+            if (fret >= 0 && fret <= this._api.settings.editor.maxFret) {
+                this.executeCommand(new ChangeNoteFretCommand(note, fret));
+                // the written value, inverse of setPitchAtCursor.
+                this._cursor.noteValue =
+                    fret +
+                    Note.getStringTuning(staff, note.string) +
+                    staff.capo -
+                    staff.transpositionPitch -
+                    staff.displayTranspositionPitch;
+            }
+        } else if (note) {
             const stored = note.calculateRealValue(false, false) + semitones;
             this.executeCommand(new ChangeNotePitchCommand(note, Math.floor(stored / 12), ((stored % 12) + 12) % 12));
             // the insertion reference stays in the written domain.
@@ -1256,7 +1316,7 @@ export class ScoreEditor<TSettings> {
             editCursor.setBounds(-100, -100, 0, 0);
             return;
         }
-        const beatBounds = ScoreEditor._editBeatBounds(boundsLookup, beat);
+        const beatBounds = ScoreEditor._editBeatBounds(boundsLookup, beat, this._cursor.onTablature);
         if (!beatBounds) {
             editCursor.setBounds(-100, -100, 0, 0);
             return;
@@ -1265,7 +1325,8 @@ export class ScoreEditor<TSettings> {
         const staff = beat.voice.bar.staff;
         const barBounds = beatBounds.barBounds;
         const barVisualBounds = barBounds.visualBounds;
-        if (staff.isStringed) {
+        // the standard notation of a staff also shown as tablature is drawn like a standard staff.
+        if (staff.isStringed && !(staff.showTablature && !ScoreEditor._isTablature(barBounds))) {
             const note = beat.getNoteOnString(this._cursor.string);
             if (note && beatBounds.notes) {
                 for (const noteBounds of beatBounds.notes) {
